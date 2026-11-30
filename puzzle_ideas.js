@@ -6,13 +6,6 @@
    of their own, and adds the rest to the puzzles they belong to. */
 const PUZZLE_IDEAS = [
  {
-  "num": 1,
-  "title": "",
-  "idea": "",
-  "added": 1796026410868,
-  "category": "artist"
- },
- {
   "num": 8,
   "title": "A not so useless area",
   "idea": "",
