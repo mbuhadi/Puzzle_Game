@@ -32,11 +32,6 @@
   #dirSearch{width:100%; background:#0d0c0a; border:1px solid var(--line); border-radius:6px; color:var(--ink);
     padding:8px 10px; font:14px sans-serif; outline:none;}
   #dirSearch:focus{border-color:var(--gold);}
-  .dir-filters{display:flex; flex-wrap:wrap; gap:5px;}
-  .dir-filter{font:11px sans-serif; letter-spacing:.5px; padding:3px 9px; border-radius:999px; cursor:pointer; user-select:none;
-    border:1px solid var(--line); color:var(--dim); background:transparent;}
-  .dir-filter:hover{color:var(--muted); border-color:var(--dim);}
-  .dir-filter.on{color:var(--gold); border-color:var(--gold); background:#221e14;}
   .dir-count{font:11px sans-serif; color:var(--dim);}
   .plist{list-style:none; overflow-y:auto; flex:1; min-height:0; padding:4px 0 20px;}
   .pitem{display:flex; align-items:center; gap:10px; padding:8px 14px 8px 11px; cursor:pointer; border-left:3px solid transparent;
@@ -100,13 +95,25 @@
   .chunk-edit button{font:13px sans-serif; padding:6px 14px; border-radius:6px; cursor:pointer; border:1px solid var(--line); background:#1e1b14; color:var(--ink);}
   .chunk-edit button.primary{border-color:var(--gold); color:var(--gold);}
   /* ── Puzzle categories ── */
-  .dir-cat{display:flex; align-items:center; gap:6px;}
-  .dir-cat .n{font-size:10px; opacity:.75;}
-  .pcat{display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:10px 0 4px; font:11px sans-serif; color:var(--dim); letter-spacing:.5px;}
-  .pcat-btn{font:11px sans-serif; letter-spacing:.5px; padding:4px 11px; border-radius:999px; cursor:pointer;
-    border:1px solid var(--line); color:var(--dim); background:transparent;}
-  .pcat-btn:hover{color:var(--muted); border-color:var(--dim);}
-  .pcat-btn.on{color:var(--gold); border-color:var(--gold); background:#221e14; cursor:default;}
+  /* the three categories: a row of equal, blocky buttons (sidebar tabs and the puzzle's own picker) */
+  #dirFilters{display:grid; grid-template-columns:repeat(3,1fr); gap:4px;}
+  .dir-cat, .pcat-btn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;
+    font:600 12px/1.2 sans-serif; letter-spacing:.3px; padding:8px 6px; border-radius:4px; cursor:pointer; user-select:none;
+    border:1px solid var(--line); color:var(--muted); background:#16140f;}
+  .dir-cat:hover, .pcat-btn:hover{color:var(--ink); border-color:var(--dim); background:#1e1b14;}
+  .dir-cat.on, .pcat-btn.on{color:#1a1610; border-color:var(--gold); background:var(--gold);}
+  .pcat-btn.on{cursor:default;}
+  .dir-cat .n{font-size:11px; font-weight:400; opacity:.7;}
+  .pcat{display:flex; align-items:center; gap:4px; margin:12px 0 6px; font:11px sans-serif; color:var(--dim); letter-spacing:.5px;}
+  .pcat-lead{margin-right:8px;}
+  .pcat-btn{min-width:130px; padding:8px 14px;}
+  /* a picture opened from Pics to help artist: over the page, closed by the X, a click outside it, or Esc */
+  #picViewer{display:none; position:fixed; inset:0; z-index:600; background:rgba(8,7,5,.88); align-items:center; justify-content:center; padding:48px;}
+  #picViewer.open{display:flex;}
+  #picViewer img{max-width:100%; max-height:100%; border-radius:6px; box-shadow:0 8px 40px rgba(0,0,0,.6); cursor:default;}
+  #picViewerClose{position:absolute; top:14px; right:18px; width:40px; height:40px; border-radius:6px; cursor:pointer;
+    border:1px solid var(--gold); background:#1a1610; color:var(--gold); font:22px/1 sans-serif;}
+  #picViewerClose:hover{background:#2c2618;}
   /* ── Idea / For Artist: folded away until opened ── */
   .fold-head{cursor:pointer; user-select:none; display:flex; align-items:center; gap:10px;}
   .fold-head::before{content:'▾'; font-size:12px; color:var(--dim); width:12px;}
@@ -390,7 +397,7 @@
         <div class="dir-title">PUZZLE DIRECTORY</div>
         <button id="newPuzzleBtn" type="button">+ New puzzle</button>
         <input id="dirSearch" type="search" autocomplete="off" placeholder="Search puzzles…" title="Search by number, name, place, chunk (p1g1) or any text. Press / to jump here.">
-        <div class="dir-filters" id="dirFilters"></div>
+        <div id="dirFilters"></div>
         <div class="dir-count" id="dirCount"></div>
       </div>
       <ul class="plist" id="plist"></ul>
@@ -1775,7 +1782,7 @@ if (!CHUNK_PARAM) {
   });
   const fl=document.getElementById('dirFilters');
   CATEGORIES.forEach(([id,label])=>{
-    const b=document.createElement('span'); b.className='dir-filter dir-cat'+(id===dirCat?' on':''); b.dataset.cat=id;
+    const b=document.createElement('span'); b.className='dir-cat'+(id===dirCat?' on':''); b.dataset.cat=id;
     b.innerHTML='<span class="l"></span><span class="n"></span>'; b.querySelector('.l').textContent=label;
     b.onclick=()=>setDirCat(id);
     fl.appendChild(b);
@@ -1813,7 +1820,7 @@ function select(i){
   detail.innerHTML=`
     <div class="pnum">PUZZLE ${p.num}</div>
     <div class="title-row"><div class="ptitle">${p.name}</div><button type="button" class="idea-edit title-edit" title="Edit this puzzle's title and idea">Edit</button></div>
-    <div class="pcat">CATEGORY ${CATEGORIES.map(([id,l])=>`<button type="button" class="pcat-btn${id===p.category?' on':''}" data-cat="${id}">${l}</button>`).join('')}</div>
+    <div class="pcat"><span class="pcat-lead">CATEGORY</span>${CATEGORIES.map(([id,l])=>`<button type="button" class="pcat-btn${id===p.category?' on':''}" data-cat="${id}">${l}</button>`).join('')}</div>
     <div class="pkicker">${p.loc.toUpperCase()}</div>
     <div class="section fold closed"><h2 class="fold-head">IDEA</h2><div class="fold-body">
       <div class="design-note"><div class="design-note-title">Puzzle idea <button type="button" class="idea-edit">Edit</button></div><div class="design-note-body idea-body" dir="auto"></div></div>
@@ -1834,7 +1841,7 @@ function select(i){
   // pictures to help the artist: dropped into For Artist, kept under "p<N>-artist", side by side
   detail.querySelectorAll('.artist-drop').forEach(box=>{
     appendPictures(box,box.dataset.picid,true);
-    box.querySelectorAll('.chunk-pics img').forEach(img=>img.onclick=()=>window.open(img.src,'_blank'));
+    box.querySelectorAll('.chunk-pics img').forEach(img=>img.onclick=()=>openPicViewer(img.src));
     const hint=document.createElement('div'); hint.className='drop-hint'; hint.textContent='Drop pictures here to help the artist';
     box.appendChild(hint);
   });
@@ -2430,6 +2437,21 @@ function deleteChunk(p,id){
     const path=`thumbnails/${id}.json`, r=await fetch(repoApi(path)+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
     if(r.ok) await fetch(repoApi(path),{method:'DELETE',headers:ghHeaders(),body:JSON.stringify({message:`Delete thumbnail ${id}`,branch:'main',sha:(await r.json()).sha})});
   });
+}
+
+/* ── Picture viewer: a picture from Pics to help artist, over the page ── */
+function openPicViewer(src){
+  let v=document.getElementById('picViewer');
+  if(!v){
+    v=document.createElement('div'); v.id='picViewer';
+    v.innerHTML='<button type="button" id="picViewerClose" title="Close (Esc)">✕</button><img alt="">';
+    document.body.appendChild(v);
+    // anything but the picture itself closes it: the X, or the dark space round it
+    v.addEventListener('click',e=>{ if(e.target.tagName!=='IMG') v.classList.remove('open'); });
+    document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&v.classList.contains('open')){ e.stopPropagation(); v.classList.remove('open'); } },true);
+  }
+  v.querySelector('img').src=src;
+  v.classList.add('open');
 }
 
 /* ── Hamburger menu ── */
