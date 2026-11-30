@@ -309,10 +309,10 @@ if (typeof STUDIO_PUZZLES !== 'undefined') {
     });
   }
 }
-/* Puzzle ideas (puzzle_ideas.js, from the Puzzle Directory): a title and/or
-   idea for a puzzle that's already built renames it and shows the idea
-   above it; any other idea is listed as a puzzle of its own until its givens
-   and problems are made.
+/* Puzzle ideas (puzzle_ideas.js, from the Puzzle Directory): a title, idea,
+   notes for the artist and category for a puzzle that's already built are
+   added to it (a title renames it); any other idea is listed as a puzzle of
+   its own until its givens and problems are made.
    A copy this browser saved in the last few minutes wins, since the site
    takes a minute or two to catch up after a save. */
 const IDEAS_RECENT_KEY = 'puzzleIdeasSaved';
@@ -329,8 +329,11 @@ for (const idea of currentIdeas()) {
   if (p) {
     if (idea.idea) p.idea = idea.idea;
     if (idea.title) p.name = idea.title;   // the original name stays in origName
+    if (idea.artist) p.artist = idea.artist;
+    if (idea.category) p.category = idea.category;
   } else {
-    PUZZLES.push({ num: String(idea.num), name: idea.title || '؟؟؟', loc: '', idea: idea.idea || '', ideaOnly: true, given: '', problem: '' });
+    PUZZLES.push({ num: String(idea.num), name: idea.title || '؟؟؟', loc: '', idea: idea.idea || '', ideaOnly: true, given: '', problem: '',
+      artist: idea.artist || '', category: idea.category || '' });
   }
 }
 /* Givens and problems added in the Puzzle Directory (puzzle_chunks.js): each
@@ -356,6 +359,8 @@ for (const [num, chunks] of Object.entries(currentAddedChunks())) {
       `<div class="clue" style="font-family:sans-serif; white-space:pre-wrap;">${escapeHTML(c.text || '')}</div></div>`;
   }
 }
+// Every puzzle is in a category: Brainstorm, Ready for Artist or Done
+for (const p of PUZZLES) if (!['brainstorm', 'artist', 'done'].includes(p.category)) p.category = 'brainstorm';
 // One list in puzzle-number order, whichever page each puzzle was made in
 PUZZLES.sort((a, b) => (+a.num || 0) - (+b.num || 0));
 

@@ -1,8 +1,9 @@
-/* Puzzle ideas — added with the Puzzle Directory's "+ New puzzle" button,
-   which rewrites this file through the GitHub API, so don't hand-edit it.
-   Each idea is a puzzle number with a title and the idea in words;
+/* Puzzle ideas and details — written by the Puzzle Directory through the
+   GitHub API, so don't hand-edit it. Each entry is a puzzle number with its
+   title, the idea in words, notes for the artist (artist) and its category
+   (brainstorm / artist / done; Brainstorm when missing).
    puzzles_curated_data.js lists ideas without a built puzzle yet as puzzles
-   of their own, and shows the idea above a puzzle once it's built. */
+   of their own, and adds the rest to the puzzles they belong to. */
 const PUZZLE_IDEAS = [
  {
   "num": 8,
