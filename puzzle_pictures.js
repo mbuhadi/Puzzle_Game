@@ -7,6 +7,11 @@ const PUZZLE_PICTURES = {
    "src": "puzzle_images/p10-idea-17937871405060.webp",
    "w": 948,
    "h": 593
+  },
+  {
+   "src": "puzzle_images/p10-idea-17960156023920.webp",
+   "w": 496,
+   "h": 351
   }
  ],
  "p12-idea": [
