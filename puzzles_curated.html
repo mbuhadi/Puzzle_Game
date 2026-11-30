@@ -86,7 +86,7 @@
   .pic-tools button:hover{border-color:var(--gold); color:var(--gold);}
   .pic-tools button:disabled{opacity:.35; cursor:default;}
   .add-chunk{font:13px 'Cinzel',serif; letter-spacing:1px; padding:7px 14px; border-radius:6px; cursor:pointer; margin:8px 0 4px;
-    border:1px dashed var(--gold); color:var(--gold); background:transparent;}
+    border:1px solid var(--gold); color:var(--gold); background:transparent;}
   .add-chunk:hover{background:#221e14;}
   .add-chunk:disabled{opacity:.5; cursor:default;}
   .chunk-edit textarea{width:100%; min-height:120px; background:#0d0c0a; border:1px solid var(--gold); border-radius:8px; color:var(--ink);
@@ -143,10 +143,26 @@
   .idea-pics h3{font-family:'Cinzel',serif; font-weight:400; font-size:13px; letter-spacing:2px; color:var(--gold); margin-bottom:6px;}
   .idea-drop{border:1px dashed var(--line); border-radius:8px; padding:10px 14px; min-height:54px;}
   .idea-drop .chunk-pics{margin:0 0 8px;}
-  .idea-drop.drop-over{outline:2px dashed var(--gold); outline-offset:4px;}
   .section.artist .idea-pics{max-width:none;}
-  .thumb-btn.drop-over{outline:2px dashed var(--gold); outline-offset:3px;}
-  .chunk.drop-over{outline:2px dashed var(--gold); outline-offset:6px; border-radius:6px;}
+  /* ── Each given / problem: label (+ Edit text / Delete), then two drop boxes side by side ── */
+  .chunk-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
+  .chunk-head .clabel{margin-bottom:0;}
+  .chunk-head .chunk-tags{margin-left:0;}
+  .chunk-row{display:flex; gap:12px; align-items:stretch;}
+  .drop-zone{border:1.5px dashed #4a4434; border-radius:8px; padding:10px 14px 12px; transition:border-color .15s, background .15s, box-shadow .15s;}
+  .thumb-zone{flex:0 0 auto; width:196px; display:flex; flex-direction:column; align-items:center; gap:6px;}
+  .content-zone{flex:1; min-width:0;}
+  .zone-cap{font:10px sans-serif; letter-spacing:1.5px; color:var(--dim); align-self:flex-start; margin-bottom:6px;}
+  .thumb-zone .thumb-btn{display:flex; flex-direction:column; align-items:center; gap:5px; margin:0; padding:5px 5px 6px;}
+  .thumb-zone .thumb-btn canvas{width:160px; height:120px;}
+  .thumb-zone .drop-hint{text-align:center;}
+  .content-zone > .clue:first-of-type, .content-zone > .zone-cap + *{margin-top:0;}
+  @media(max-width:760px){ .chunk-row{flex-direction:column;} .thumb-zone{width:auto;} }
+  /* while files are being dragged every drop box lights up; the one under the pointer most */
+  body.dragging-files .drop-zone, body.dragging-files .idea-drop{border-color:var(--gold); background:rgba(200,168,75,.07);
+    box-shadow:0 0 14px rgba(200,168,75,.18);}
+  .drop-zone.drop-over, .idea-drop.drop-over, body.dragging-files .drop-zone.drop-over, body.dragging-files .idea-drop.drop-over{
+    border-color:var(--gold-bright); border-style:solid; background:rgba(255,224,102,.16); box-shadow:0 0 0 1px var(--gold-bright), 0 0 26px rgba(255,224,102,.4);}
   .drop-hint{font:11px sans-serif; color:var(--dim); margin:4px 0 0;}
   #picStatus{position:fixed; left:50%; bottom:70px; transform:translateX(-50%); z-index:400; display:none;
     background:var(--panel); border:1px solid var(--gold); color:var(--ink); border-radius:8px; padding:9px 16px; font:13px sans-serif;}
@@ -1845,29 +1861,35 @@ function select(i){
     const hint=document.createElement('div'); hint.className='drop-hint'; hint.textContent='Drop pictures here to help the artist';
     box.appendChild(hint);
   });
+  // Each given / problem: its label (with Edit text / Delete when it was added
+  // here), then two drop boxes side by side — its thumbnail, and its content
+  // (with any pictures dropped on it)
   detail.querySelectorAll('.chunk').forEach(ch=>{
-    const id=ch.querySelector('.clabel')?.textContent.trim();
-    if(!id) return;
-    appendPictures(ch,id,true);
-    const hint=document.createElement('div'); hint.className='drop-hint'; hint.textContent='Drop pictures here to add them to '+id;
-    ch.appendChild(hint);
+    const cl=ch.querySelector(':scope > .clabel');
+    if(!cl) return;
+    const id=cl.textContent.trim();
+    const el=(tag,cls,text)=>{ const e=document.createElement(tag); e.className=cls; if(text) e.textContent=text; return e; };
+    const head=el('div','chunk-head');
+    ch.insertBefore(head,ch.firstChild); head.appendChild(cl);
+    if(ch.dataset.added){
+      const t=el('span','tags chunk-tags');
+      for(const [label,fn] of [['Edit text',()=>editChunkText(p,id,ch)],['Delete',()=>deleteChunk(p,id)]]){
+        const b=el('span','tag',label); b.onclick=e=>{ e.stopPropagation(); fn(); }; t.appendChild(b);
+      }
+      head.appendChild(t);
+    }
+    const thumbZone=el('div','drop-zone thumb-zone');
+    thumbZone.append(el('div','zone-cap','THUMBNAIL'),makeThumbButton(id),el('div','drop-hint','Click to draw it, or drop a picture'));
+    const contentZone=el('div','drop-zone content-zone');
+    while(head.nextSibling) contentZone.appendChild(head.nextSibling);   // the chunk's own content
+    contentZone.prepend(el('div','zone-cap','CONTENT'));
+    appendPictures(contentZone,id,true);
+    contentZone.appendChild(el('div','drop-hint','Drop pictures here to add them to '+id));
+    const row=el('div','chunk-row'); row.append(thumbZone,contentZone);
+    ch.appendChild(row);
   });
   currentPuzzleIndex=i;
   detail.querySelectorAll('.idea-edit:not(.artist-edit)').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openIdeaForm(p); });
-  // after every chunk label: its thumbnail
-  detail.querySelectorAll('.clabel').forEach(cl=>{
-    const id=cl.textContent.trim();
-    const nodes=[];
-    nodes.push(makeThumbButton(id));
-    if(cl.closest('.chunk')?.dataset.added){   // added here: its text can be edited, and it can be deleted
-      const t=document.createElement('span'); t.className='tags chunk-tags';
-      for(const [label,fn] of [['Edit text',()=>editChunkText(p,id,cl.closest('.chunk'))],['Delete',()=>deleteChunk(p,id)]]){
-        const b=document.createElement('span'); b.className='tag'; b.textContent=label; b.onclick=e=>{ e.stopPropagation(); fn(); }; t.appendChild(b);
-      }
-      nodes.push(t);
-    }
-    cl.after(...nodes);
-  });
   // Interactive canvases (incl. any hidden in the solution) are drawn once here.
   if(p.build&&BUILDERS[p.build]){ const ret=BUILDERS[p.build](); if(typeof ret==='function')teardown=ret; }
   detail.scrollTop=0;
@@ -2334,22 +2356,35 @@ async function removePicture(id,k){
   }catch(e){ picStatus('Couldn\'t save: '+e.message,6000); }finally{ picBusy=false; }
 }
 if(!CHUNK_PARAM){
-  // Dragging pictures over a chunk outlines it; dropping adds them to it
-  let overChunk=null;
-  // the Thumbnail button first (a picture dropped there becomes the thumbnail), else the chunk or idea box
-  const chunkAt=e=>e.target.closest&&(e.target.closest('#detail .thumb-btn')||e.target.closest('#detail .chunk, #detail .idea-drop'));
-  const setOver=ch=>{ if(overChunk!==ch){ overChunk?.classList.remove('drop-over'); overChunk=ch; ch?.classList.add('drop-over'); } };
+  // While files are dragged over the page every drop box lights up (body.dragging-files)
+  // and the one under the pointer lights up most; dropping adds the pictures to it
+  let overZone=null, dragEnd=0;
+  // a chunk's thumbnail box or content box (its label counts as content), or the artist's picture box
+  const zoneAt=e=>{
+    const t=e.target.closest?e.target:null;
+    if(!t) return null;
+    return t.closest('#detail .thumb-zone, #detail .content-zone, #detail .idea-drop')||t.closest('#detail .chunk')?.querySelector('.content-zone')||null;
+  };
+  const setOver=z=>{ if(overZone!==z){ overZone?.classList.remove('drop-over'); overZone=z; z?.classList.add('drop-over'); } };
+  const endDrag=()=>{ document.body.classList.remove('dragging-files'); setOver(null); };
   const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
-  document.addEventListener('dragover',e=>{ if(!hasFiles(e)) return; e.preventDefault(); const ch=chunkAt(e); e.dataTransfer.dropEffect=ch?'copy':'none'; setOver(ch); });
-  document.addEventListener('dragleave',e=>{ if(!e.relatedTarget) setOver(null); });
+  document.addEventListener('dragover',e=>{
+    if(!hasFiles(e)) return;
+    e.preventDefault();
+    document.body.classList.add('dragging-files');
+    clearTimeout(dragEnd); dragEnd=setTimeout(endDrag,250);   // dragover keeps coming while files are over the page
+    const z=zoneAt(e); e.dataTransfer.dropEffect=z?'copy':'none'; setOver(z);
+  });
+  document.addEventListener('dragleave',e=>{ if(!e.relatedTarget) endDrag(); });
   document.addEventListener('drop',e=>{
     if(!hasFiles(e)) return;
     e.preventDefault();
-    const ch=chunkAt(e); setOver(null);
-    if(!ch){ picStatus('Drop the picture onto the idea\'s picture box, or one of the puzzle\'s givens or problems.',3500); return; }
-    if(ch.classList.contains('thumb-btn')){ useThumbPicture(ch,[...e.dataTransfer.files].find(f=>f.type.startsWith('image/'))); return; }
-    const id=ch.dataset.picid||ch.querySelector('.clabel')?.textContent.trim();
-    if(id) uploadPictures(id,[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')));
+    const z=zoneAt(e); clearTimeout(dragEnd); endDrag();
+    const files=[...e.dataTransfer.files].filter(f=>f.type.startsWith('image/'));
+    if(!z){ picStatus('Drop the picture onto a thumbnail or content box, or the pictures box for the artist.',3500); return; }
+    if(z.classList.contains('thumb-zone')){ useThumbPicture(z.querySelector('.thumb-btn'),files[0]); return; }
+    const id=z.dataset.picid||z.closest('.chunk')?.querySelector('.clabel')?.textContent.trim();
+    if(id) uploadPictures(id,files);
   });
 }
 
