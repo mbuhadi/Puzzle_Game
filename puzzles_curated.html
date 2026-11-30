@@ -175,7 +175,13 @@
   .zone-cap{font:12px sans-serif; letter-spacing:1.5px; color:var(--dim); align-self:flex-start; margin-bottom:6px;}
   .thumb-zone .thumb-btn{display:flex; flex-direction:column; align-items:center; gap:5px; margin:0; padding:5px 5px 6px;}
   .thumb-zone .thumb-btn canvas{width:160px; height:120px;}
-  .thumb-zone .drop-hint{text-align:center;}
+  /* an empty box shows only "drag and drop art here" */
+  .empty-art{display:none; flex:1; align-items:center; justify-content:center; text-align:center; min-height:120px;
+    font:15px sans-serif; color:var(--dim); letter-spacing:.3px;}
+  .drop-zone.empty .empty-art{display:flex;}
+  .thumb-zone.empty{cursor:pointer;}
+  .thumb-zone.empty .thumb-btn, .content-zone .placeholder-hidden{display:none;}
+  .content-zone.empty{display:flex; flex-direction:column;}
   .content-zone > .clue:first-of-type, .content-zone > .zone-cap + *{margin-top:0;}
   @media(max-width:760px){ .chunk-row{flex-direction:column;} .thumb-zone{width:auto;} }
   /* while files are being dragged every drop box lights up; the one under the pointer most */
@@ -1623,6 +1629,8 @@ function makeThumbButton(id){
     const g=c.getContext('2d'); g.clearRect(0,0,c.width,c.height);
     if(e&&e.canvas){ g.drawImage(e.canvas,0,0); lbl.textContent='Thumbnail'; }
     else { g.fillStyle='#3a3226'; g.font='bold 90px monospace'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('+',c.width/2,c.height/2); lbl.textContent='Add thumbnail'; }
+    // in a Thumbnail box, no thumbnail (or only a placeholder label) counts as empty
+    b.closest('.thumb-zone')?.classList.toggle('empty',!(e&&e.data&&e.data.items.length));
   });
   b._refresh=()=>{ TH.forget(id); show(); };
   b.dataset.thumb=id;
@@ -1895,13 +1903,24 @@ function select(i){
       }
       head.appendChild(t);
     }
+    // an empty box says only "drag and drop art here"
     const thumbZone=el('div','drop-zone thumb-zone');
-    thumbZone.append(el('div','zone-cap','THUMBNAIL'),makeThumbButton(id),el('div','drop-hint','Click to draw it, or drop a picture'));
+    thumbZone.append(el('div','zone-cap','THUMBNAIL'),makeThumbButton(id),el('div','empty-art','drag and drop art here'));
+    thumbZone.onclick=e=>{ if(thumbZone.classList.contains('empty')&&!e.target.closest('.thumb-btn')) openThumbStudio(id); };
     const contentZone=el('div','drop-zone content-zone');
-    while(head.nextSibling) contentZone.appendChild(head.nextSibling);   // the chunk's own content
+    const own=[];
+    while(head.nextSibling){ own.push(head.nextSibling); contentZone.appendChild(head.nextSibling); }   // the chunk's own content
     contentZone.prepend(el('div','zone-cap','CONTENT'));
     appendPictures(contentZone,id,true);
-    contentZone.appendChild(el('div','drop-hint','Drop pictures here to add them to '+id));
+    // content counts as empty when it's only placeholder text (or an empty Puzzle Studio board) and no pictures
+    const blank=n=>n.nodeType===3?!n.textContent.trim()
+      :n.matches('.clue')?/^(this is a placeholder for \S+)?$/i.test(n.textContent.trim())
+      :n.matches('.studio-board')&&!n.children.length;
+    if(own.every(blank)&&!(currentPictures()[id]||[]).length){
+      own.forEach(n=>n.nodeType===1&&n.classList.add('placeholder-hidden'));
+      contentZone.classList.add('empty');
+    }
+    contentZone.appendChild(el('div','empty-art','drag and drop art here'));
     const row=el('div','chunk-row'); row.append(thumbZone,contentZone);
     ch.appendChild(row);
   });
