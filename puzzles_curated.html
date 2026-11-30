@@ -97,16 +97,20 @@
   /* ── Puzzle categories ── */
   /* the three categories: a row of equal, blocky buttons (sidebar tabs and the puzzle's own picker) */
   #dirFilters{display:grid; grid-template-columns:repeat(3,1fr); gap:4px;}
-  .dir-cat, .pcat-btn{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;
+  .dir-cat{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center;
     font:600 12px/1.2 sans-serif; letter-spacing:.3px; padding:8px 6px; border-radius:4px; cursor:pointer; user-select:none;
     border:1px solid var(--line); color:var(--muted); background:#16140f;}
-  .dir-cat:hover, .pcat-btn:hover{color:var(--ink); border-color:var(--dim); background:#1e1b14;}
-  .dir-cat.on, .pcat-btn.on{color:#1a1610; border-color:var(--gold); background:var(--gold);}
-  .pcat-btn.on{cursor:default;}
+  .dir-cat:hover{color:var(--ink); border-color:var(--dim); background:#1e1b14;}
+  .dir-cat.on{color:#1a1610; border-color:var(--gold); background:var(--gold);}
   .dir-cat .n{font-size:11px; font-weight:400; opacity:.7;}
-  .pcat{display:flex; align-items:center; gap:4px; margin:12px 0 6px; font:11px sans-serif; color:var(--dim); letter-spacing:.5px;}
-  .pcat-lead{margin-right:8px;}
-  .pcat-btn{min-width:130px; padding:8px 14px;}
+  /* "Move to category": a dropdown on each puzzle */
+  .pcat{display:flex; align-items:center; gap:10px; margin:12px 0 6px; font:12px sans-serif; color:var(--dim); letter-spacing:.5px;}
+  .pcat select{font:600 13px sans-serif; color:var(--ink); background:#16140f; border:1px solid #6a6350; border-radius:4px;
+    padding:7px 30px 7px 12px; cursor:pointer; outline:none; appearance:none; -webkit-appearance:none;
+    background-image:linear-gradient(45deg,transparent 50%,var(--gold) 50%),linear-gradient(135deg,var(--gold) 50%,transparent 50%);
+    background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%; background-size:5px 5px; background-repeat:no-repeat;}
+  .pcat select:hover, .pcat select:focus{border-color:var(--gold);}
+  .pcat select option{background:#16140f; color:var(--ink);}
   /* a picture opened from Pics to help artist: over the page, closed by the X, a click outside it, or Esc */
   #picViewer{display:none; position:fixed; inset:0; z-index:600; background:rgba(8,7,5,.88); align-items:center; justify-content:center; padding:48px;}
   #picViewer.open{display:flex;}
@@ -1849,7 +1853,7 @@ function select(i){
   detail.innerHTML=`
     <div class="pnum">PUZZLE ${p.num}</div>
     <div class="title-row"><div class="ptitle">${p.name}</div><button type="button" class="idea-edit title-edit" title="Edit this puzzle's title and idea">Edit</button></div>
-    <div class="pcat"><span class="pcat-lead">CATEGORY</span>${CATEGORIES.map(([id,l])=>`<button type="button" class="pcat-btn${id===p.category?' on':''}" data-cat="${id}">${l}</button>`).join('')}</div>
+    <div class="pcat"><label for="pcatSel">Move to category</label><select id="pcatSel">${CATEGORIES.map(([id,l])=>`<option value="${id}"${id===p.category?' selected':''}>${l}</option>`).join('')}</select></div>
     <div class="pkicker">${p.loc.toUpperCase()}</div>
     <div class="section fold closed"><h2 class="fold-head">IDEA</h2><div class="fold-body"><div class="fold-clip"><div class="fold-content">
       <div class="design-note"><div class="design-note-title">Puzzle idea <button type="button" class="idea-edit">Edit</button></div><div class="design-note-body idea-body" dir="auto"></div></div>
@@ -1866,7 +1870,7 @@ function select(i){
   fillNote(detail.querySelector('.idea-body'),(p.idea||'').trim(),'No idea written yet.');
   fillNote(detail.querySelector('.artist-body'),(p.artist||'').trim(),'Nothing for the artist yet.');
   detail.querySelector('.artist-edit').onclick=e=>{ e.stopPropagation(); editArtistNote(p); };
-  detail.querySelectorAll('.pcat-btn').forEach(b=>b.onclick=()=>{ if(b.dataset.cat!==p.category) movePuzzle(p,b.dataset.cat); });
+  detail.querySelector('#pcatSel').onchange=e=>{ if(e.target.value!==p.category) movePuzzle(p,e.target.value); };
   // pictures to help the artist: dropped into For Artist, kept under "p<N>-artist", side by side
   detail.querySelectorAll('.artist-drop').forEach(box=>{
     appendPictures(box,box.dataset.picid,true);
