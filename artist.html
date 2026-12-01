@@ -78,6 +78,9 @@
   .section{margin-top:16px;}
   .gallery{display:flex; flex-wrap:wrap; gap:10px;}
   .gallery img{height:120px; max-width:100%; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; background:#f1ece2; object-fit:cover;}
+  .inspo{margin:0 0 12px; padding:10px 12px; border-radius:10px; background:#f6f1e7; border:1px solid var(--line);}
+  .inspo-cap{font:600 11.5px var(--body); letter-spacing:1.2px; text-transform:uppercase; color:var(--clay); margin-bottom:8px;}
+  .inspo .gallery img{height:96px;}
   .ups{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;}
   .up{border:1px solid var(--line); border-radius:12px; padding:14px; background:#fffefb;}
   .up .hint{font-size:13px; color:var(--soft); margin:-2px 0 10px;}
@@ -142,7 +145,8 @@
 <script>
 /* Artist Studio — the puzzles in "Ready for Artist" (Puzzle Directory), and
    for each of their givens / problems: what to make (ARTIST_BRIEFS), pictures
-   for inspiration (PUZZLE_PICTURES["<chunk>-inspo"]) and the artist's uploads
+   for inspiration (PUZZLE_PICTURES["<chunk>-inspo-content"] and
+   ["<chunk>-inspo-thumb"]) and the artist's uploads
    (ARTIST_UPLOADS, saved here through the GitHub API). The Directory then
    picks one content and one thumbnail upload for the game. */
 const REPO = 'mbuhadi/Puzzle_Game', BRANCH = 'main';
@@ -306,6 +310,13 @@ function uploadBox(id, kind) {
   const box = el('div', 'up');
   box.append(el('h4', null, kind === 'content' ? 'Content art' : 'Thumbnail art'),
     el('p', 'hint', kind === 'content' ? 'The art the player sees when this opens. Several versions are fine.' : 'The small picture on the map tile — 4:3, like 1024 × 768.'));
+  // inspiration for this kind of art, from the Puzzle Directory
+  const inspo = pictures()[`${id}-inspo-${kind === 'thumbnail' ? 'thumb' : 'content'}`] || [];
+  if (inspo.length) {
+    const s = el('div', 'inspo'); s.append(el('div', 'inspo-cap', kind === 'content' ? 'Content inspiration' : 'Thumbnail inspiration'));
+    const g = el('div', 'gallery'); inspo.forEach(x => g.appendChild(img(x.src))); s.appendChild(g);
+    box.appendChild(s);
+  }
   const drop = el('label', 'drop');
   const input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = true;
   input.onchange = () => { upload(id, kind, input.files); input.value = ''; };
@@ -339,14 +350,6 @@ function render() {
   }
   v.append(el('div', 'pkick', 'Puzzle ' + p.num));
   const h = el('h1', 'ptitle', p.name || '؟؟؟'); h.dir = 'auto'; v.appendChild(h);
-  // the puzzle as a whole: notes for the artist and pictures to help
-  const brief = el('section', 'brief');
-  brief.append(el('h3', null, 'About this puzzle'));
-  const notes = el('div', (p.artist || '').trim() ? 'notes' : 'notes muted', (p.artist || '').trim() || 'No notes for this puzzle yet.'); notes.dir = 'auto';
-  brief.appendChild(notes);
-  const pp = pictures()[`p${p.num}-artist`] || [];
-  if (pp.length) { const g = el('div', 'gallery'); g.style.marginTop = '14px'; pp.forEach(x => g.appendChild(img(x.src))); brief.appendChild(g); }
-  v.appendChild(brief);
   // each given / problem
   const ids = chunksOf(p);
   if (!ids.length) v.appendChild(el('div', 'welcome', 'This puzzle has no givens or problems yet.'));
@@ -358,8 +361,6 @@ function render() {
     a.appendChild(head);
     const d = (briefs()[id] || '').trim(), desc = el('div', d ? 'desc' : 'desc muted', d || 'No description yet.'); desc.dir = 'auto';
     a.appendChild(desc);
-    const inspo = pictures()[`${id}-inspo`] || [];
-    if (inspo.length) { const s = el('div', 'section'); s.append(el('h4', null, 'Inspiration')); const g = el('div', 'gallery'); inspo.forEach(x => g.appendChild(img(x.src))); s.appendChild(g); a.appendChild(s); }
     const ups = el('div', 'ups'); ups.append(uploadBox(id, 'content'), uploadBox(id, 'thumbnail'));
     a.appendChild(ups);
     v.appendChild(a);

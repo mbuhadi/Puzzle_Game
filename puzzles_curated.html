@@ -137,33 +137,10 @@
   .fold{transition:margin-bottom .28s ease;}
   .fold.closed{margin-bottom:12px;}
   .empty-note{color:var(--dim); font-style:italic;}
-  /* For Artist, when open: a light parchment panel directly under its heading, apart from the dark page */
-  .section.artist .fold-content{background:linear-gradient(170deg,#f6eedb,#ecdfc0); color:#3b2a14; border-radius:0 0 12px 12px;
-    padding:20px 26px 22px; margin-top:-1px; box-shadow:0 2px 18px rgba(0,0,0,.35), inset 0 0 0 1px rgba(140,100,40,.35);}
-  .section.artist:not(.closed) h2.fold-head{margin-bottom:0; border-radius:4px 4px 0 0;}   /* the panel hangs straight off it */
-  /* open, the For Artist bar turns parchment too, so bar and panel read as one */
-  .section.artist:not(.closed) h2.fold-head, .section.artist:not(.closed) h2.fold-head:hover{
-    background:#f6eedb; color:#6e4612; border-color:#b88a44;}
-  .section h2.fold-head{transition:background .25s ease, border-color .25s ease, color .25s ease;}
-  .section.artist .design-note{background:rgba(255,252,243,.65); border-color:#b88a44; color:#3b2a14;}
-  .section.artist .design-note-title{color:#8a5a1c;}
-  .section.artist .empty-note{color:#8c7752;}
-  .section.artist .idea-edit{border-color:#a8854e; color:#7a4f16; background:transparent;}
-  .section.artist .idea-edit:hover{border-color:#7a4f16; color:#4a300c;}
-  .section.artist .idea-pics h3{color:#7a4f16;}
-  .section.artist .idea-drop{border-color:#b89a66;}
-  .section.artist .drop-hint{color:#8c7752;}
-  .section.artist .chunk-edit textarea{background:#fffaf0; color:#3b2a14; border-color:#b88a44;}
-  .section.artist .chunk-edit button{background:#efe3c6; color:#3b2a14; border-color:#b89a66;}
-  .section.artist .chunk-edit button.primary{color:#7a4f16; border-color:#7a4f16;}
-  /* the artist's pictures sit side by side */
-  .artist-drop .chunk-pics{flex-direction:row; flex-wrap:wrap; align-items:flex-start;}
-  .artist-drop .chunk-pics img{width:auto !important; max-height:220px; max-width:100%; cursor:zoom-in;}
   .idea-pics{margin-top:14px; max-width:640px;}
   .idea-pics h3{font-family:'Cinzel',serif; font-weight:400; font-size:13px; letter-spacing:2px; color:var(--gold); margin-bottom:6px;}
   .idea-drop{border:1px dashed var(--line); border-radius:8px; padding:10px 14px; min-height:54px;}
   .idea-drop .chunk-pics{margin:0 0 8px;}
-  .section.artist .idea-pics{max-width:none;}
   /* ── Each given / problem: label (+ Edit text / Delete), then two drop boxes side by side ── */
   .chunk-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:8px;}
   .chunk-head .clabel{margin-bottom:0;}
@@ -196,6 +173,9 @@
   .brief-zone{margin-top:12px;}
   .brief-zone .zone-cap{display:flex; align-items:center; gap:10px;}
   .brief-text{white-space:pre-wrap; font:15px/1.6 sans-serif; color:var(--ink); margin-bottom:10px;}
+  .inspo-row{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .inspo-cap{font:11px sans-serif; letter-spacing:1.3px; color:var(--dim); margin-bottom:5px;}
+  @media(max-width:760px){ .inspo-row{grid-template-columns:1fr;} }
   .inspo-drop{border:1px dashed #4a4434; border-radius:8px; padding:10px 12px; min-height:50px;}
   .inspo-drop .chunk-pics{flex-direction:row; flex-wrap:wrap; margin:0 0 6px;}
   .inspo-drop .chunk-pics img{width:auto !important; max-height:140px;}
@@ -1876,7 +1856,7 @@ function select(i){
   history.replaceState(null,'','#'+p.num);   // reloading keeps your place
   lastSelectedPuzzleNum = +p.num;
   if (sndSelectPuzzleHook) sndSelectPuzzleHook(lastSelectedPuzzleNum);
-  // Every puzzle has an Idea and a For Artist section, folded away until opened
+  // Every puzzle has an Idea section, folded away until opened
   detail.innerHTML=`
     <div class="pnum">PUZZLE ${p.num}</div>
     <div class="title-row"><div class="ptitle">${p.name}</div><button type="button" class="idea-edit title-edit" title="Edit this puzzle's title and idea">Edit</button></div>
@@ -1885,30 +1865,18 @@ function select(i){
     <div class="section fold closed"><h2 class="fold-head">IDEA</h2><div class="fold-body"><div class="fold-clip"><div class="fold-content">
       <div class="design-note"><div class="design-note-title">Puzzle idea <button type="button" class="idea-edit">Edit</button></div><div class="design-note-body idea-body" dir="auto"></div></div>
     </div></div></div></div>
-    <div class="section fold closed artist"><h2 class="fold-head">FOR ARTIST</h2><div class="fold-body"><div class="fold-clip"><div class="fold-content">
-      <div class="design-note"><div class="design-note-title">Notes for the artist <button type="button" class="idea-edit artist-edit">Edit</button></div><div class="design-note-body artist-body" dir="auto"></div></div>
-      <div class="idea-pics"><h3>PICS TO HELP ARTIST</h3><div class="idea-drop artist-drop" data-picid="p${p.num}-artist"></div></div>
-    </div></div></div></div>
     <div class="section"><h2>GIVEN</h2>${p.given||''}<button type="button" class="add-chunk" data-kind="given">+ Add given</button></div>
     <div class="section"><h2>PROBLEM</h2>${p.problem||''}<button type="button" class="add-chunk" data-kind="problem">+ Add problem</button></div>`;
   detail.querySelectorAll('.add-chunk').forEach(b=>b.onclick=()=>addChunk(p,b.dataset.kind));
   detail.querySelectorAll('.fold-head').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('closed'));
   const fillNote=(el,text,empty)=>{ el.textContent=text||empty; el.classList.toggle('empty-note',!text); };
   fillNote(detail.querySelector('.idea-body'),(p.idea||'').trim(),'No idea written yet.');
-  fillNote(detail.querySelector('.artist-body'),(p.artist||'').trim(),'Nothing for the artist yet.');
-  detail.querySelector('.artist-edit').onclick=e=>{ e.stopPropagation(); editArtistNote(p); };
   detail.querySelector('#pcatSel').onchange=e=>{ if(e.target.value!==p.category) movePuzzle(p,e.target.value); };
-  // pictures to help the artist: dropped into For Artist, kept under "p<N>-artist", side by side
-  detail.querySelectorAll('.artist-drop').forEach(box=>{
-    appendPictures(box,box.dataset.picid,true);
-    box.querySelectorAll('.chunk-pics img').forEach(img=>img.onclick=()=>openPicViewer(img.src));
-    const hint=document.createElement('div'); hint.className='drop-hint'; hint.textContent='Drop pictures here to help the artist';
-    box.appendChild(hint);
-  });
   // Each given / problem: its label (with Edit text / Delete when it was added
   // here), then its Thumbnail and Content side by side — each picked from the
   // artist's uploads on the Artist page — and below them, For the artist: what
-  // to make (a description) and pictures for inspiration
+  // to make (a description) and inspiration pictures, for the content and for
+  // the thumbnail separately
   detail.querySelectorAll('.chunk').forEach(ch=>{
     const cl=ch.querySelector(':scope > .clabel');
     if(!cl) return;
@@ -1947,14 +1915,20 @@ function select(i){
     bt.appendChild(be);
     const text=(artistBriefs()[id]||'').trim(), bd=el('div','brief-text'+(text?'':' empty-note'),text||'No description yet — say what the artist should make.');
     bd.dir='auto';
-    const inspo=el('div','idea-drop inspo-drop'); inspo.dataset.picid=id+'-inspo';
-    appendPictures(inspo,id+'-inspo',true);
-    inspo.appendChild(el('div','drop-hint','Drop pictures here to inspire the artist'));
-    forArtist.append(bt,bd,inspo);
+    const inspoRow=el('div','inspo-row');
+    for(const [kind,label] of [['content','CONTENT INSPIRATION'],['thumb','THUMBNAIL INSPIRATION']]){
+      const col=el('div','inspo-col'), key=`${id}-inspo-${kind}`;
+      const inspo=el('div','idea-drop inspo-drop'); inspo.dataset.picid=key;
+      appendPictures(inspo,key,true);
+      inspo.appendChild(el('div','drop-hint',`Drop pictures here to inspire the ${kind==='thumb'?'thumbnail':'content'}`));
+      col.append(el('div','inspo-cap',label),inspo);
+      inspoRow.appendChild(col);
+    }
+    forArtist.append(bt,bd,inspoRow);
     ch.append(row,forArtist);
   });
   currentPuzzleIndex=i;
-  detail.querySelectorAll('.idea-edit:not(.artist-edit):not(.brief-edit)').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openIdeaForm(p); });
+  detail.querySelectorAll('.idea-edit:not(.brief-edit)').forEach(b=>b.onclick=e=>{ e.stopPropagation(); openIdeaForm(p); });
   // Interactive canvases (incl. any hidden in the solution) are drawn once here.
   if(p.build&&BUILDERS[p.build]){ const ret=BUILDERS[p.build](); if(typeof ret==='function')teardown=ret; }
   detail.scrollTop=0;
@@ -2187,18 +2161,6 @@ function changeMeta(p,message,fn){
   });
 }
 function movePuzzle(p,cat){ changeMeta(p,`Move puzzle ${p.num} to ${catName(cat)}`,e=>{ e.category=cat; }); }
-function editArtistNote(p){
-  const sec=detail.querySelector('.section.artist'), note=sec.querySelector('.design-note');
-  sec.classList.remove('closed');
-  if(sec.querySelector('.chunk-edit')) return;
-  const box=document.createElement('div'); box.className='chunk-edit';
-  box.innerHTML='<textarea dir="auto" placeholder="What the artist should draw: the scene, objects, mood, sizes, where the hidden things go…"></textarea><div class="row"><button type="button" class="primary">Save</button><button type="button">Cancel</button></div>';
-  const ta=box.querySelector('textarea'); ta.value=p.artist||'';
-  note.replaceWith(box); ta.focus();
-  const [save,cancel]=box.querySelectorAll('button');
-  cancel.onclick=()=>box.replaceWith(note);
-  save.onclick=()=>changeMeta(p,`Edit puzzle ${p.num} notes for the artist`,e=>{ e.artist=ta.value.trim(); });
-}
 function openIdeaForm(p){
   ideaEditing=p||null;
   document.getElementById('ideaHeading').textContent=p?`EDIT PUZZLE ${p.num}`:'NEW PUZZLE';
@@ -2583,7 +2545,8 @@ async function chooseThumb(id,u){
 const BRIEFS_HEADER=`/* What the artist should make for each given / problem — written in the
    Puzzle Directory ("For the artist" under each one) through the GitHub API,
    so don't hand-edit it. Maps a chunk id (p11g1…) to its description.
-   Inspiration pictures for it are in puzzle_pictures.js under "<chunk>-inspo". */
+   Inspiration pictures for it are in puzzle_pictures.js under "<chunk>-inspo-content"
+   (for the content art) and "<chunk>-inspo-thumb" (for the thumbnail). */
 `;
 async function saveBrief(id,text){
   const r=await fetch(repoApi('artist_briefs.js')+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
