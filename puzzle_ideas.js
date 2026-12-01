@@ -22,7 +22,8 @@ const PUZZLE_IDEAS = [
   "num": 11,
   "title": "The Four tiles",
   "idea": "There will be four seperate tiles each will show a scene or a picture containing a hidden number. the thumbnails of the tiles will show the positions of the numbers on the unlocker",
-  "added": 1793312612449
+  "added": 1793312612449,
+  "category": "artist"
  },
  {
   "num": 12,
