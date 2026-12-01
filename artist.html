@@ -78,7 +78,10 @@
   .section{margin-top:16px;}
   .gallery{display:flex; flex-wrap:wrap; gap:10px;}
   .gallery img{height:120px; max-width:100%; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; background:#f1ece2; object-fit:cover;}
-  .inspo{margin:0 0 12px; padding:10px 12px; border-radius:10px; background:#f6f1e7; border:1px solid var(--line);}
+  .inspos{display:flex; flex-wrap:wrap; gap:12px; margin:-4px 0 4px;}
+  .inspo{flex:1 1 280px; padding:10px 12px; border-radius:10px; background:#f6f1e7; border:1px solid var(--line);}
+  .inspo .gallery{flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px;}
+  .inspo .gallery img{flex:0 0 auto;}
   .inspo-cap{font:600 11.5px var(--body); letter-spacing:1.2px; text-transform:uppercase; color:var(--clay); margin-bottom:8px;}
   .inspo .gallery img{height:96px;}
   .ups{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;}
@@ -308,15 +311,7 @@ function renderList() {
 }
 function uploadBox(id, kind) {
   const box = el('div', 'up');
-  box.append(el('h4', null, kind === 'content' ? 'Content art' : 'Thumbnail art'),
-    el('p', 'hint', kind === 'content' ? 'The art the player sees when this opens. Several versions are fine.' : 'The small picture on the map tile — 4:3, like 1024 × 768.'));
-  // inspiration for this kind of art, from the Puzzle Directory
-  const inspo = pictures()[`${id}-inspo-${kind === 'thumbnail' ? 'thumb' : 'content'}`] || [];
-  if (inspo.length) {
-    const s = el('div', 'inspo'); s.append(el('div', 'inspo-cap', kind === 'content' ? 'Content inspiration' : 'Thumbnail inspiration'));
-    const g = el('div', 'gallery'); inspo.forEach(x => g.appendChild(img(x.src))); s.appendChild(g);
-    box.appendChild(s);
-  }
+  box.append(el('h4', null, kind === 'content' ? 'Content art' : 'Thumbnail art'));
   const drop = el('label', 'drop');
   const input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = true;
   input.onchange = () => { upload(id, kind, input.files); input.value = ''; };
@@ -361,6 +356,18 @@ function render() {
     a.appendChild(head);
     const d = (briefs()[id] || '').trim(), desc = el('div', d ? 'desc' : 'desc muted', d || 'No description yet.'); desc.dir = 'auto';
     a.appendChild(desc);
+    // inspiration from the Puzzle Directory, right under the description: each kind labelled, its pictures side by side
+    const groups = [['content', 'Content inspiration'], ['thumb', 'Thumbnail inspiration']]
+      .map(([k, label]) => [label, pictures()[`${id}-inspo-${k}`] || []]).filter(([, list]) => list.length);
+    if (groups.length) {
+      const row = el('div', 'inspos');
+      for (const [label, list] of groups) {
+        const s = el('div', 'inspo'); s.append(el('div', 'inspo-cap', label));
+        const g = el('div', 'gallery'); list.forEach(x => g.appendChild(img(x.src))); s.appendChild(g);
+        row.appendChild(s);
+      }
+      a.appendChild(row);
+    }
     const ups = el('div', 'ups'); ups.append(uploadBox(id, 'content'), uploadBox(id, 'thumbnail'));
     a.appendChild(ups);
     v.appendChild(a);
