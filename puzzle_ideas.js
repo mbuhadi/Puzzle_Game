@@ -15,7 +15,8 @@ const PUZZLE_IDEAS = [
   "num": 10,
   "title": "The mountain The Goat and the palm tree",
   "idea": "This puzzle will have a lock with 3 symbols, each with a dial around it from 1 to 12. There's also going to be a story that tells what each symbol should point to.\n\nStory hinting at the answer. Example:\nFaris woke his camel five hours before the sun stood overhead.\n\nHe walked until the dunes lost their shadows and found an oasis of palms. He rested there three hours, then walked five more, and pitched his tent.\n\nRemember when he woke his camel, found the palm, and pitched his tent, and the desert will let you pass.",
-  "added": 1793311985580
+  "added": 1793311985580,
+  "category": "artist"
  },
  {
   "num": 11,
