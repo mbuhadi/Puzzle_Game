@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artist Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  /* Artist Studio: a light, editorial page for the artist and colleagues —
+     warm paper background, white cards, ink text, a deep teal accent */
+  :root{
+    --paper:#f4f0e8; --card:#fffdf8; --line:#e4dccd; --line2:#d3c8b4;
+    --ink:#1f2933; --soft:#5d6670; --faint:#8a8f94;
+    --teal:#1d6b66; --teal-d:#14514d; --teal-l:#e3f0ee;
+    --clay:#b85c38; --clay-l:#f8e7df; --ok:#2f7d4f; --ok-l:#e3f2e8; --bad:#b3402e; --bad-l:#f8e2de;
+    --head:'Fraunces','IBM Plex Sans Arabic',Georgia,serif;
+    --body:'Inter','IBM Plex Sans Arabic',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{background:var(--paper); background-image:radial-gradient(circle at 15% -10%, #fbf8f2 0, transparent 55%);
+    color:var(--ink); font:15px/1.6 var(--body);}
+  button{font:inherit;}
+  [dir=auto]{unicode-bidi:plaintext;}
+
+  /* ── Top bar: title and the GitHub token ── */
+  .top{position:sticky; top:0; z-index:20; display:flex; align-items:center; gap:18px; flex-wrap:wrap;
+    padding:14px 28px; background:rgba(255,253,248,.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--line);}
+  .brand{display:flex; align-items:baseline; gap:10px; margin-right:auto;}
+  .brand a{color:inherit; text-decoration:none;}
+  .brand .name{font:650 24px/1 var(--head); letter-spacing:.2px;}
+  .brand .of{font-size:13px; color:var(--faint);}
+  .token{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .token label{font-size:13px; color:var(--soft); font-weight:500;}
+  .token input{width:250px; padding:8px 11px; border:1px solid var(--line2); border-radius:8px; background:#fff; font:14px var(--body); color:var(--ink);}
+  .token input:focus{outline:2px solid var(--teal-l); border-color:var(--teal);}
+  .btn{padding:8px 14px; border-radius:8px; border:1px solid var(--line2); background:#fff; color:var(--ink); cursor:pointer; font-weight:500; font-size:14px;}
+  .btn:hover{border-color:var(--teal); color:var(--teal);}
+  .btn.primary{background:var(--teal); border-color:var(--teal); color:#fff;}
+  .btn.primary:hover{background:var(--teal-d); color:#fff;}
+  .pill{display:inline-flex; align-items:center; gap:6px; padding:5px 11px; border-radius:999px; font-size:13px; font-weight:600; white-space:nowrap;}
+  .pill::before{content:''; width:8px; height:8px; border-radius:50%; background:currentColor;}
+  .pill.ok{background:var(--ok-l); color:var(--ok);}
+  .pill.bad{background:var(--bad-l); color:var(--bad);}
+  .pill.warn{background:var(--clay-l); color:var(--clay);}
+  .pill.wait{background:#eee9df; color:var(--soft);}
+
+  /* ── Layout: puzzles on the left, the chosen one on the right ── */
+  .layout{display:grid; grid-template-columns:300px 1fr; gap:28px; max-width:1320px; margin:0 auto; padding:28px;}
+  .side h2{font:600 12px var(--body); letter-spacing:1.6px; text-transform:uppercase; color:var(--soft); margin-bottom:12px;}
+  .pcard{display:flex; gap:12px; align-items:center; width:100%; text-align:left; padding:13px 14px; margin-bottom:10px; cursor:pointer;
+    background:var(--card); border:1px solid var(--line); border-radius:12px; color:inherit; transition:border-color .15s, box-shadow .15s, transform .15s;}
+  .pcard:hover{border-color:var(--line2); box-shadow:0 4px 14px rgba(60,45,20,.08); transform:translateY(-1px);}
+  .pcard.on{border-color:var(--teal); box-shadow:0 0 0 3px var(--teal-l);}
+  .pcard .n{flex:0 0 38px; height:38px; border-radius:10px; display:grid; place-items:center; background:var(--teal-l); color:var(--teal-d); font:650 17px var(--head);}
+  .pcard .t{flex:1; min-width:0;}
+  .pcard .title{font:600 15px var(--body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .pcard .meta{font-size:12.5px; color:var(--faint);}
+  .empty-list{padding:18px; border:1px dashed var(--line2); border-radius:12px; color:var(--soft); font-size:14px; background:var(--card);}
+
+  .view{min-width:0;}
+  .welcome{padding:60px 30px; text-align:center; color:var(--soft); background:var(--card); border:1px solid var(--line); border-radius:16px;}
+  .welcome h1{font:650 30px var(--head); color:var(--ink); margin-bottom:8px;}
+  .pkick{font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--teal); font-weight:600;}
+  .ptitle{font:650 36px/1.2 var(--head); margin:2px 0 18px;}
+  .brief{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin-bottom:26px;}
+  .brief h3, .item h4{font:600 12px var(--body); letter-spacing:1.4px; text-transform:uppercase; color:var(--soft); margin-bottom:8px;}
+  .notes{white-space:pre-wrap; font-size:15.5px;}
+  .muted{color:var(--faint); font-style:italic;}
+
+  /* ── One card per given / problem ── */
+  .item{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin-bottom:22px; box-shadow:0 1px 2px rgba(60,45,20,.04);}
+  .item-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+  .kind{font:650 20px var(--head);}
+  .cid{font:500 12px ui-monospace,monospace; color:var(--soft); background:#f1ece2; padding:2px 8px; border-radius:6px;}
+  .state{margin-left:auto;}
+  .desc{white-space:pre-wrap; margin-bottom:16px; font-size:15.5px;}
+  .section{margin-top:16px;}
+  .gallery{display:flex; flex-wrap:wrap; gap:10px;}
+  .gallery img{height:120px; max-width:100%; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; background:#f1ece2; object-fit:cover;}
+  .ups{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;}
+  .up{border:1px solid var(--line); border-radius:12px; padding:14px; background:#fffefb;}
+  .up .hint{font-size:13px; color:var(--soft); margin:-2px 0 10px;}
+  .drop{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; min-height:110px; padding:16px; text-align:center;
+    border:2px dashed var(--line2); border-radius:10px; color:var(--soft); font-size:14px; cursor:pointer; transition:border-color .15s, background .15s;}
+  .drop strong{color:var(--teal);}
+  .drop:hover, .drop.over{border-color:var(--teal); background:var(--teal-l); color:var(--teal-d);}
+  body.dragging .drop{border-color:var(--teal);}
+  .drop input{display:none;}
+  .thumbs{display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:10px; margin-top:12px;}
+  .tile{position:relative; border:1px solid var(--line); border-radius:9px; overflow:hidden; background:#f1ece2;}
+  .tile img{display:block; width:100%; aspect-ratio:4/3; object-fit:cover; cursor:zoom-in;}
+  .tile .x{position:absolute; top:5px; right:5px; width:26px; height:26px; border-radius:7px; border:0; background:rgba(31,41,51,.75); color:#fff; cursor:pointer; font-size:14px; line-height:1;}
+  .tile .x:hover{background:var(--bad);}
+  .tile .used{position:absolute; left:5px; bottom:5px; font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--ok); color:#fff;}
+
+  /* picture viewer and toast */
+  #viewer{display:none; position:fixed; inset:0; z-index:50; background:rgba(20,24,28,.86); align-items:center; justify-content:center; padding:48px;}
+  #viewer.open{display:flex;}
+  #viewer img{max-width:100%; max-height:100%; border-radius:8px; box-shadow:0 10px 40px rgba(0,0,0,.5);}
+  #viewer button{position:absolute; top:14px; right:18px; width:40px; height:40px; border-radius:10px; border:0; background:#fff; color:var(--ink); font-size:20px; cursor:pointer;}
+  #toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:60; display:none; padding:11px 18px; border-radius:10px;
+    background:var(--ink); color:#fff; font-size:14px; box-shadow:0 6px 24px rgba(0,0,0,.25);}
+
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr; padding:18px;}
+    .ups{grid-template-columns:1fr;}
+    .token input{width:180px;}
+    .top{padding:12px 18px;}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><a href="index.html" class="name">Artist Studio</a><span class="of">Puzzle Game</span></div>
+  <div class="token">
+    <label for="tok">GitHub token</label>
+    <input id="tok" type="password" autocomplete="off" placeholder="Paste a token to upload">
+    <button class="btn primary" id="tokSave" type="button">Save</button>
+    <button class="btn" id="tokClear" type="button" title="Forget the token on this computer">Clear</button>
+    <span id="tokStatus" class="pill wait">No token</span>
+  </div>
+</header>
+<main class="layout">
+  <aside class="side">
+    <h2>Ready for artist</h2>
+    <div id="cards"></div>
+  </aside>
+  <section class="view" id="view"></section>
+</main>
+<div id="viewer"><button type="button" title="Close (Esc)">✕</button><img alt=""></div>
+<div id="toast"></div>
+
+<script src="puzzles_studio.js"></script>
+<script src="puzzle_ideas.js"></script>
+<script src="puzzle_chunks.js"></script>
+<script src="puzzle_pictures.js"></script>
+<script src="puzzles_curated_data.js"></script>
+<script src="artist_briefs.js"></script>
+<script src="artist_uploads.js"></script>
+<script src="thumb_runtime.js"></script>
+<script>
+/* Artist Studio — the puzzles in "Ready for Artist" (Puzzle Directory), and
+   for each of their givens / problems: what to make (ARTIST_BRIEFS), pictures
+   for inspiration (PUZZLE_PICTURES["<chunk>-inspo"]) and the artist's uploads
+   (ARTIST_UPLOADS, saved here through the GitHub API). The Directory then
+   picks one content and one thumbnail upload for the game. */
+const REPO = 'mbuhadi/Puzzle_Game', BRANCH = 'main';
+const API = `https://api.github.com/repos/${REPO}`;
+const RAW = `https://raw.githubusercontent.com/${REPO}/${BRANCH}/`;
+const UPLOADS_FILE = 'artist_uploads.js', UPLOADS_KEY = 'artistUploadsSaved';
+const KEEP_MAX = 6 * 1024 * 1024;   // pictures up to this size are kept as they are; bigger ones are shrunk
+const $ = s => document.querySelector(s);
+
+// A copy saved by this browser in the last few minutes wins (the site takes a minute or two to catch up)
+function recent(key, fallback) {
+  try { const j = JSON.parse(localStorage.getItem(key) || 'null'); if (j && Date.now() - j.at < 10 * 60 * 1000) return j.map; } catch (e) {}
+  return fallback;
+}
+const uploads = () => recent(UPLOADS_KEY, typeof ARTIST_UPLOADS !== 'undefined' ? ARTIST_UPLOADS : {});
+const briefs = () => recent('artistBriefsSaved', typeof ARTIST_BRIEFS !== 'undefined' ? ARTIST_BRIEFS : {});
+const pictures = () => recent('puzzlePicturesSaved', typeof PUZZLE_PICTURES !== 'undefined' ? PUZZLE_PICTURES : {});
+
+// ── Token ──
+const token = () => { try { return localStorage.getItem('ghToken') || ''; } catch (e) { return ''; } };
+const headers = () => ({ Accept: 'application/vnd.github+json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}) });
+let tokenOK = false;
+function setStatus(kind, text) { const s = $('#tokStatus'); s.className = 'pill ' + kind; s.textContent = text; }
+async function checkToken() {
+  tokenOK = false;
+  if (!token()) { setStatus('wait', 'No token'); $('#tok').placeholder = 'Paste a token to upload'; return; }
+  $('#tok').placeholder = '•••••••• saved on this computer';
+  setStatus('wait', 'Checking…');
+  try {
+    const r = await fetch(API, { headers: headers(), cache: 'no-store' });
+    if (r.status === 401) return setStatus('bad', 'Invalid token');
+    if (!r.ok) return setStatus('bad', r.status === 404 ? 'No access to the project' : 'Couldn’t check (' + r.status + ')');
+    const j = await r.json();
+    if (j.permissions && j.permissions.push === false) return setStatus('warn', 'Valid · read-only');
+    tokenOK = true; setStatus('ok', 'Valid · can upload');
+  } catch (e) { setStatus('bad', 'Couldn’t reach GitHub'); }
+}
+$('#tokSave').onclick = () => {
+  const t = $('#tok').value.trim();
+  if (!t) return toast('Paste a token first');
+  try { localStorage.setItem('ghToken', t); } catch (e) {}
+  $('#tok').value = ''; checkToken();
+};
+$('#tok').addEventListener('keydown', e => { if (e.key === 'Enter') $('#tokSave').click(); });
+$('#tokClear').onclick = () => { try { localStorage.removeItem('ghToken'); } catch (e) {} checkToken(); };
+
+// ── Helpers ──
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms); }
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+// a picture the site doesn't have yet loads from GitHub directly
+function img(src) { const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.src = src; i.onerror = () => { if (!i.dataset.raw) { i.dataset.raw = 1; i.src = RAW + src; } }; i.onclick = () => openViewer(i.src); return i; }
+function openViewer(src) { $('#viewer img').src = src; $('#viewer').classList.add('open'); }
+$('#viewer').onclick = e => { if (e.target.tagName !== 'IMG') $('#viewer').classList.remove('open'); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#viewer').classList.remove('open'); });
+async function fail(r) { try { return new Error((await r.json()).message || r.statusText); } catch (e) { return new Error(r.statusText || 'HTTP ' + r.status); } }
+const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+const chunkName = id => { const m = /^p\d+([gp])(\d+)$/.exec(id); return m ? (m[1] === 'g' ? 'Given ' : 'Problem ') + m[2] : id; };
+
+// ── Reading / writing artist_uploads.js ──
+async function readUploads() {
+  const r = await fetch(`${API}/contents/${UPLOADS_FILE}?ref=${BRANCH}`, { headers: headers(), cache: 'no-store' });
+  if (r.status === 404) return { map: {}, sha: null };
+  if (!r.ok) throw await fail(r);
+  const j = await r.json(), text = decodeURIComponent(escape(atob(j.content.replace(/\s/g, ''))));
+  const m = text.match(/const ARTIST_UPLOADS = ([\s\S]*);\s*$/);
+  return { map: m ? JSON.parse(m[1]) : {}, sha: j.sha, header: text.slice(0, text.indexOf('const ARTIST_UPLOADS')) };
+}
+async function changeUploads(message, fn) {
+  const { map, sha, header } = await readUploads();
+  fn(map);
+  for (const k of Object.keys(map)) { for (const kind of ['content', 'thumbnail']) if (map[k][kind] && !map[k][kind].length) delete map[k][kind]; if (!Object.keys(map[k]).length) delete map[k]; }
+  const sorted = Object.fromEntries(Object.keys(map).sort().map(k => [k, map[k]]));
+  const text = (header || '') + 'const ARTIST_UPLOADS = ' + JSON.stringify(sorted, null, 1) + ';\n';
+  const body = { message, branch: BRANCH, content: btoa(unescape(encodeURIComponent(text))) };
+  if (sha) body.sha = sha;
+  const w = await fetch(`${API}/contents/${UPLOADS_FILE}`, { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
+  if (!w.ok) throw await fail(w);
+  try { localStorage.setItem(UPLOADS_KEY, JSON.stringify({ at: Date.now(), map: sorted })); } catch (e) {}
+}
+
+// A file as it will be saved: kept as it is when it's a normal picture of a
+// sensible size (so pixel art stays crisp), else shrunk to 2400px as WebP
+async function prepare(file) {
+  const bmp = await createImageBitmap(file);
+  const w = bmp.width, h = bmp.height;
+  const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }[file.type];
+  if (ext && file.size <= KEEP_MAX) return { blob: file, ext, w, h };
+  const k = Math.min(1, 2400 / Math.max(w, h)), c = el('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return { blob: await new Promise(r => c.toBlob(r, 'image/webp', .92)), ext: 'webp', w: c.width, h: c.height };
+}
+let busy = false;
+async function upload(id, kind, files) {
+  files = [...files].filter(f => f.type.startsWith('image/'));
+  if (!files.length) return toast('Only pictures can be uploaded here');
+  if (!tokenOK) return toast(token() ? 'This token can’t upload — check it at the top of the page' : 'Paste your GitHub token at the top of the page first');
+  if (busy) return toast('Still saving the last upload…');
+  busy = true;
+  try {
+    const added = [];
+    for (const [n, f] of files.entries()) {
+      toast(`Uploading ${n + 1} of ${files.length}…`, 60000);
+      const { blob, ext, w, h } = await prepare(f);
+      const src = `puzzle_images/art-${id}-${kind === 'thumbnail' ? 'thumb' : 'content'}-${Date.now()}${n}.${ext}`;
+      const r = await fetch(`${API}/contents/${src}`, { method: 'PUT', headers: headers(),
+        body: JSON.stringify({ message: `Artist: add ${kind} art for ${id}`, branch: BRANCH, content: await b64(blob) }) });
+      if (!r.ok) throw await fail(r);
+      added.push({ src, w, h, name: f.name, at: Date.now() });
+    }
+    toast('Saving…', 60000);
+    await changeUploads(`Artist: ${added.length} ${kind} upload${added.length > 1 ? 's' : ''} for ${id}`, m => {
+      const e = m[id] = m[id] || {}; e[kind] = [...(e[kind] || []), ...added];
+    });
+    toast(`Uploaded ✓ — ${added.length} picture${added.length > 1 ? 's' : ''}`);
+    render();
+  } catch (e) { toast('Upload failed: ' + e.message, 6000); }
+  finally { busy = false; }
+}
+// Whether the Puzzle Directory has picked this upload for the game
+function inUse(id, src) {
+  if ((pictures()[id] || []).some(p => p.src === src)) return true;
+  const t = TH.get(id);
+  return !!(t && t.data && t.data.items.some(it => it.pick.src === src));
+}
+async function remove(id, kind, src) {
+  if (inUse(id, src)) return toast('This one is being used in the game, so it can’t be deleted');
+  if (!tokenOK) return toast('Paste a valid token at the top of the page first');
+  if (busy || !confirm('Delete this upload?')) return;
+  busy = true;
+  try {
+    toast('Deleting…', 60000);
+    await changeUploads(`Artist: remove a ${kind} upload for ${id}`, m => { if (m[id] && m[id][kind]) m[id][kind] = m[id][kind].filter(u => u.src !== src); });
+    const r = await fetch(`${API}/contents/${src}?ref=${BRANCH}`, { headers: headers(), cache: 'no-store' });
+    if (r.ok) await fetch(`${API}/contents/${src}`, { method: 'DELETE', headers: headers(), body: JSON.stringify({ message: `Artist: delete ${src}`, branch: BRANCH, sha: (await r.json()).sha }) });
+    toast('Deleted');
+    render();
+  } catch (e) { toast('Couldn’t delete: ' + e.message, 6000); }
+  finally { busy = false; }
+}
+
+// ── Page ──
+const ready = () => PUZZLES.filter(p => p.category === 'artist');
+const chunksOf = p => PUZZLE_CHUNKS.filter(c => c.puzzle === +p.num).map(c => c.id);
+let current = null;
+function renderList() {
+  const box = $('#cards'); box.innerHTML = '';
+  const list = ready();
+  if (!list.length) { box.appendChild(el('div', 'empty-list', 'Nothing is ready for you yet. Puzzles appear here when they’re moved to “Ready for Artist”.')); return; }
+  for (const p of list) {
+    const ids = chunksOf(p), withArt = ids.filter(id => { const u = uploads()[id] || {}; return (u.content || []).length; }).length;
+    const b = el('button', 'pcard' + (current === p.num ? ' on' : '')); b.type = 'button';
+    b.append(el('span', 'n', p.num));
+    const t = el('span', 't'); const ti = el('div', 'title', p.name || '؟؟؟'); ti.dir = 'auto';
+    t.append(ti, el('div', 'meta', `${ids.length} item${ids.length === 1 ? '' : 's'} · ${withArt} with art`));
+    b.append(t);
+    b.onclick = () => { location.hash = '#' + p.num; };
+    box.appendChild(b);
+  }
+}
+function uploadBox(id, kind) {
+  const box = el('div', 'up');
+  box.append(el('h4', null, kind === 'content' ? 'Content art' : 'Thumbnail art'),
+    el('p', 'hint', kind === 'content' ? 'The art the player sees when this opens. Several versions are fine.' : 'The small picture on the map tile — 4:3, like 1024 × 768.'));
+  const drop = el('label', 'drop');
+  const input = el('input'); input.type = 'file'; input.accept = 'image/*'; input.multiple = true;
+  input.onchange = () => { upload(id, kind, input.files); input.value = ''; };
+  drop.append(input, el('span', null, 'Drop images here'), el('span', null, ''));
+  drop.lastChild.innerHTML = 'or <strong>browse</strong> — several at once';
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); upload(id, kind, e.dataTransfer.files); });
+  box.appendChild(drop);
+  const list = (uploads()[id] || {})[kind] || [];
+  if (list.length) {
+    const grid = el('div', 'thumbs');
+    for (const u of [...list].reverse()) {
+      const t = el('div', 'tile'); t.append(img(u.src));
+      if (inUse(id, u.src)) t.append(el('span', 'used', 'In use'));
+      else { const x = el('button', 'x', '✕'); x.type = 'button'; x.title = 'Delete'; x.onclick = () => remove(id, kind, u.src); t.append(x); }
+      t.title = u.name || '';
+      grid.appendChild(t);
+    }
+    box.appendChild(grid);
+  }
+  return box;
+}
+function render() {
+  renderList();
+  const v = $('#view'); v.innerHTML = '';
+  const p = ready().find(q => q.num === current);
+  if (!p) {
+    const w = el('div', 'welcome'); w.append(el('h1', null, 'Welcome'), el('p', null, ready().length ? 'Choose a puzzle on the left to see what to make for it.' : 'There’s nothing to work on yet — check back soon.'));
+    v.appendChild(w); return;
+  }
+  v.append(el('div', 'pkick', 'Puzzle ' + p.num));
+  const h = el('h1', 'ptitle', p.name || '؟؟؟'); h.dir = 'auto'; v.appendChild(h);
+  // the puzzle as a whole: notes for the artist and pictures to help
+  const brief = el('section', 'brief');
+  brief.append(el('h3', null, 'About this puzzle'));
+  const notes = el('div', (p.artist || '').trim() ? 'notes' : 'notes muted', (p.artist || '').trim() || 'No notes for this puzzle yet.'); notes.dir = 'auto';
+  brief.appendChild(notes);
+  const pp = pictures()[`p${p.num}-artist`] || [];
+  if (pp.length) { const g = el('div', 'gallery'); g.style.marginTop = '14px'; pp.forEach(x => g.appendChild(img(x.src))); brief.appendChild(g); }
+  v.appendChild(brief);
+  // each given / problem
+  const ids = chunksOf(p);
+  if (!ids.length) v.appendChild(el('div', 'welcome', 'This puzzle has no givens or problems yet.'));
+  for (const id of ids) {
+    const a = el('article', 'item');
+    const head = el('div', 'item-head'); head.append(el('span', 'kind', chunkName(id)), el('span', 'cid', id));
+    const u = uploads()[id] || {}, picked = (u.content || []).some(x => inUse(id, x.src));
+    head.append(el('span', 'state pill ' + (picked ? 'ok' : (u.content || []).length ? 'wait' : 'warn'), picked ? 'Art chosen' : (u.content || []).length ? 'Art uploaded' : 'Needs art'));
+    a.appendChild(head);
+    const d = (briefs()[id] || '').trim(), desc = el('div', d ? 'desc' : 'desc muted', d || 'No description yet.'); desc.dir = 'auto';
+    a.appendChild(desc);
+    const inspo = pictures()[`${id}-inspo`] || [];
+    if (inspo.length) { const s = el('div', 'section'); s.append(el('h4', null, 'Inspiration')); const g = el('div', 'gallery'); inspo.forEach(x => g.appendChild(img(x.src))); s.appendChild(g); a.appendChild(s); }
+    const ups = el('div', 'ups'); ups.append(uploadBox(id, 'content'), uploadBox(id, 'thumbnail'));
+    a.appendChild(ups);
+    v.appendChild(a);
+  }
+}
+function fromHash() { current = location.hash.slice(1) || (ready()[0] || {}).num || null; render(); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', fromHash);
+// dragging files anywhere outlines every drop area
+let dragT = 0;
+document.addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('dragging'); clearTimeout(dragT); dragT = setTimeout(() => document.body.classList.remove('dragging'), 250); } });
+document.addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('dragging'); });
+
+// thumbnails chosen in the Directory, so uploads in use show as such
+Promise.all(PUZZLES.filter(p => p.category === 'artist').flatMap(chunksOf).map(id => TH.load(id))).then(render);
+checkToken();
+fromHash();
+</script>
+</body>
+</html>
