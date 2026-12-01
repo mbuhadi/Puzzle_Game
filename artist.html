@@ -62,7 +62,22 @@
   .welcome{padding:60px 30px; text-align:center; color:var(--soft); background:var(--card); border:1px solid var(--line); border-radius:16px;}
   .welcome h1{font:650 30px var(--head); color:var(--ink); margin-bottom:8px;}
   .pkick{font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--teal); font-weight:600;}
-  .ptitle{font:650 36px/1.2 var(--head); margin:2px 0 18px;}
+  .ptitle{font:650 36px/1.2 var(--head); margin:0;}
+  .title-row{display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:2px 0 18px;}
+  /* Ready for review: a blocky switch — grey "Not ready yet", glowing green when on */
+  .review{display:inline-flex; align-items:center; gap:10px; padding:10px 16px; border-radius:6px; cursor:pointer; user-select:none;
+    font:600 14px var(--body); letter-spacing:.2px; border:2px solid #cfc6b6; background:#ece7dd; color:#6b6f73;
+    transition:background .35s ease, border-color .35s ease, color .35s ease, box-shadow .35s ease, transform .15s ease;}
+  .review:hover{border-color:#b8ad98;}
+  .review:active{transform:scale(.97);}
+  .review .box{width:18px; height:18px; border-radius:3px; border:2px solid currentColor; display:grid; place-items:center; transition:background .35s ease, border-color .35s ease;}
+  .review .box::after{content:'✓'; font-size:13px; line-height:1; color:#fff; transform:scale(0); transition:transform .3s cubic-bezier(.3,1.6,.5,1);}
+  .review.on{background:#2f8a55; border-color:#3fbf74; color:#fff; box-shadow:0 0 0 3px rgba(63,191,116,.18), 0 0 22px rgba(63,191,116,.55);}
+  .review.on .box{background:rgba(255,255,255,.18); border-color:#fff;}
+  .review.on .box::after{transform:scale(1);}
+  .review.pop{animation:reviewPop .45s ease;}
+  @keyframes reviewPop{40%{transform:scale(1.06);} 100%{transform:none;}}
+  .review[disabled]{cursor:progress; opacity:.85;}
   .brief{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin-bottom:26px;}
   .brief h3, .item h4{font:600 12px var(--body); letter-spacing:1.4px; text-transform:uppercase; color:var(--soft); margin-bottom:8px;}
   .notes{white-space:pre-wrap; font-size:15.5px;}
@@ -147,6 +162,7 @@
 <script src="puzzles_curated_data.js"></script>
 <script src="artist_briefs.js"></script>
 <script src="artist_uploads.js"></script>
+<script src="artist_review.js"></script>
 <script src="thumb_runtime.js"></script>
 <script>
 /* Artist Studio — the puzzles in "Ready for Artist" (Puzzle Directory), and
@@ -293,6 +309,38 @@ async function remove(id, kind, src) {
   finally { busy = false; }
 }
 
+// ── Ready for review (artist_review.js) ──
+const REVIEW_FILE = 'artist_review.js', REVIEW_KEY = 'artistReviewSaved';
+const reviews = () => recent(REVIEW_KEY, typeof ARTIST_REVIEW !== 'undefined' ? ARTIST_REVIEW : {});
+function setReviewLook(b, on) { b.classList.toggle('on', on); b.querySelector('.txt').textContent = on ? 'Ready for review' : 'Not ready yet'; b.setAttribute('aria-pressed', on); }
+function reviewSwitch(p) {
+  const b = el('button', 'review'); b.type = 'button'; b.title = 'Tell the designer this puzzle’s art is ready to review';
+  b.append(el('span', 'box'), el('span', 'txt'));
+  setReviewLook(b, !!reviews()[p.num]);
+  b.onclick = async () => {
+    if (!tokenOK) return toast(token() ? 'This token can’t save — check it at the top of the page' : 'Paste your GitHub token at the top of the page first');
+    const on = !b.classList.contains('on');
+    setReviewLook(b, on); b.classList.remove('pop'); void b.offsetWidth; if (on) b.classList.add('pop');
+    b.disabled = true;
+    try {
+      const r = await fetch(`${API}/contents/${REVIEW_FILE}?ref=${BRANCH}`, { headers: headers(), cache: 'no-store' });
+      let map = {}, sha = null, header = '';
+      if (r.ok) { const j = await r.json(), text = decodeURIComponent(escape(atob(j.content.replace(/\s/g, '')))); sha = j.sha; header = text.slice(0, text.indexOf('const ARTIST_REVIEW')); const m = text.match(/const ARTIST_REVIEW = ([\s\S]*);\s*$/); if (m) map = JSON.parse(m[1]); }
+      else if (r.status !== 404) throw await fail(r);
+      if (on) map[p.num] = true; else delete map[p.num];
+      const sorted = Object.fromEntries(Object.keys(map).sort((x, y) => x - y).map(k => [k, map[k]]));
+      const body = { message: `Artist: puzzle ${p.num} ${on ? 'ready for review' : 'not ready yet'}`, branch: BRANCH, content: btoa(unescape(encodeURIComponent(header + 'const ARTIST_REVIEW = ' + JSON.stringify(sorted, null, 1) + ';\n'))) };
+      if (sha) body.sha = sha;
+      const w = await fetch(`${API}/contents/${REVIEW_FILE}`, { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
+      if (!w.ok) throw await fail(w);
+      try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ at: Date.now(), map: sorted })); } catch (e) {}
+      toast(on ? 'Marked ready for review ✓' : 'Marked not ready yet');
+    } catch (e) { setReviewLook(b, !on); toast('Couldn’t save: ' + e.message, 6000); }
+    finally { b.disabled = false; }
+  };
+  return b;
+}
+
 // ── Page ──
 const ready = () => PUZZLES.filter(p => p.category === 'artist');
 const chunksOf = p => PUZZLE_CHUNKS.filter(c => c.puzzle === +p.num).map(c => c.id);
@@ -347,7 +395,9 @@ function render() {
     v.appendChild(w); return;
   }
   v.append(el('div', 'pkick', 'Puzzle ' + p.num));
-  const h = el('h1', 'ptitle', p.name || '؟؟؟'); h.dir = 'auto'; v.appendChild(h);
+  const titleRow = el('div', 'title-row');
+  const h = el('h1', 'ptitle', p.name || '؟؟؟'); h.dir = 'auto';
+  titleRow.append(h, reviewSwitch(p)); v.appendChild(titleRow);
   // each given / problem
   const ids = chunksOf(p);
   if (!ids.length) v.appendChild(el('div', 'welcome', 'This puzzle has no givens or problems yet.'));

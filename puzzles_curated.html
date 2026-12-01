@@ -111,6 +111,15 @@
     background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%; background-size:5px 5px; background-repeat:no-repeat;}
   .pcat select:hover, .pcat select:focus{border-color:var(--gold);}
   .pcat select option{background:#16140f; color:var(--ink);}
+  /* Ready for review (read-only here): a blocky badge — grey "Not ready yet", glowing green when set */
+  .review{display:inline-flex; align-items:center; gap:9px; margin-left:10px; padding:7px 14px; border-radius:4px; cursor:default; user-select:none;
+    font:600 13px sans-serif; letter-spacing:.3px; border:2px solid #4d4839; background:#24211a; color:#b5ae9b;
+    transition:background .35s ease, border-color .35s ease, color .35s ease, box-shadow .35s ease;}
+  .review .box{width:16px; height:16px; border-radius:3px; border:2px solid currentColor; display:grid; place-items:center;}
+  .review .box::after{content:'✓'; font-size:12px; line-height:1; color:#fff; transform:scale(0); transition:transform .3s cubic-bezier(.3,1.6,.5,1);}
+  .review.on{background:#1f6b3d; border-color:#3fd07a; color:#eafff1; box-shadow:0 0 0 2px rgba(63,208,122,.18), 0 0 18px rgba(63,208,122,.55);}
+  .review.on .box{border-color:#eafff1; background:rgba(255,255,255,.14);}
+  .review.on .box::after{transform:scale(1);}
   /* a picture opened from Pics to help artist: over the page, closed by the X, a click outside it, or Esc */
   #picViewer{display:none; position:fixed; inset:0; z-index:600; background:rgba(8,7,5,.88); align-items:center; justify-content:center; padding:48px;}
   #picViewer.open{display:flex;}
@@ -497,6 +506,7 @@
 <script src="puzzles_curated_data.js"></script>
 <script src="artist_briefs.js"></script>
 <script src="artist_uploads.js"></script>
+<script src="artist_review.js"></script>
 <script src="assets/custom_tiles.js"></script>
 <script src="thumb_runtime.js"></script>
 <script>
@@ -1860,7 +1870,7 @@ function select(i){
   detail.innerHTML=`
     <div class="pnum">PUZZLE ${p.num}</div>
     <div class="title-row"><div class="ptitle">${p.name}</div><button type="button" class="idea-edit title-edit" title="Edit this puzzle's title and idea">Edit</button></div>
-    <div class="pcat"><label for="pcatSel">Move to category</label><select id="pcatSel">${CATEGORIES.map(([id,l])=>`<option value="${id}"${id===p.category?' selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="pcat"><label for="pcatSel">Move to category</label><select id="pcatSel">${CATEGORIES.map(([id,l])=>`<option value="${id}"${id===p.category?' selected':''}>${l}</option>`).join('')}</select>${reviewBadge(p)}</div>
     <div class="pkicker">${p.loc.toUpperCase()}</div>
     <div class="section fold closed"><h2 class="fold-head">IDEA</h2><div class="fold-body"><div class="fold-clip"><div class="fold-content">
       <div class="design-note"><div class="design-note-title">Puzzle idea <button type="button" class="idea-edit">Edit</button></div><div class="design-note-body idea-body" dir="auto"></div></div>
@@ -2478,6 +2488,13 @@ function deleteChunk(p,id){
     const path=`thumbnails/${id}.json`, r=await fetch(repoApi(path)+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
     if(r.ok) await fetch(repoApi(path),{method:'DELETE',headers:ghHeaders(),body:JSON.stringify({message:`Delete thumbnail ${id}`,branch:'main',sha:(await r.json()).sha})});
   });
+}
+
+/* ── Ready for review: set by the artist on the Artist page (artist_review.js);
+   shown here next to the category, read-only ── */
+function reviewBadge(p){
+  const on=!!recentMap('artistReviewSaved',typeof ARTIST_REVIEW!=='undefined'?ARTIST_REVIEW:{})[p.num];
+  return `<span class="review${on?' on':''}" title="Set by the artist on the Artist page"><span class="box"></span><span class="txt">${on?'Ready for review':'Not ready yet'}</span></span>`;
 }
 
 /* ── Art from the Artist page ──
