@@ -79,10 +79,13 @@
   .gallery{display:flex; flex-wrap:wrap; gap:10px;}
   .gallery img{height:120px; max-width:100%; border-radius:8px; border:1px solid var(--line); cursor:zoom-in; background:#f1ece2; object-fit:cover;}
   .inspos{display:flex; flex-wrap:wrap; gap:12px; margin:-4px 0 4px;}
-  .inspo{flex:1 1 280px; padding:10px 12px; border-radius:10px; background:#f6f1e7; border:1px solid var(--line);}
-  .inspo .gallery{flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px;}
+  /* each inspiration box is as wide as its pictures (and at least its label),
+     but at most half the card; more pictures than fit scroll sideways */
+  .inspo{flex:0 0 auto; width:max-content; max-width:calc(50% - 6px); min-width:0; padding:10px 12px; border-radius:10px; background:#f6f1e7; border:1px solid var(--line);}
+  .inspo .gallery{flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px; max-width:100%;}
+  @media(max-width:900px){ .inspo{max-width:100%;} }
   .inspo .gallery img{flex:0 0 auto;}
-  .inspo-cap{font:600 11.5px var(--body); letter-spacing:1.2px; text-transform:uppercase; color:var(--clay); margin-bottom:8px;}
+  .inspo-cap{white-space:nowrap; font:600 11.5px var(--body); letter-spacing:1.2px; text-transform:uppercase; color:var(--clay); margin-bottom:8px;}
   .inspo .gallery img{height:96px;}
   .ups{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px;}
   .up{border:1px solid var(--line); border-radius:12px; padding:14px; background:#fffefb;}
