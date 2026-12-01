@@ -9,6 +9,13 @@ const PUZZLE_PICTURES = {
    "h": 351
   }
  ],
+ "p10g1-inspo-thumb": [
+  {
+   "src": "puzzle_images/p10g1-inspo-thumb-17961198776690.webp",
+   "w": 496,
+   "h": 351
+  }
+ ],
  "p12-artist": [
   {
    "src": "puzzle_images/p12-artist-17937748670150.webp",
