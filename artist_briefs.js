@@ -4,5 +4,5 @@
    Inspiration pictures for it are in puzzle_pictures.js under "<chunk>-inspo-content"
    (for the content art) and "<chunk>-inspo-thumb" (for the thumbnail). */
 const ARTIST_BRIEFS = {
- "p10g1": "This is a real test to see ho things would look like in the artist side page."
+ "p10g1": "a box with three dials on it. each dial goes from 1-12. each dial has a symbol at the center of it. (theme:بيت عربي قديم + صحراء)"
 };
