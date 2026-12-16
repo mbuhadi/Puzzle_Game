@@ -58,6 +58,21 @@
   #newPuzzleBtn{font:13px 'Cinzel',serif; letter-spacing:1px; padding:7px 10px; border-radius:6px; cursor:pointer;
     border:1px solid var(--gold); color:var(--gold); background:#221e14;}
   #newPuzzleBtn:hover{background:#2c2618;}
+  #teamPassBtn{font:12px sans-serif; letter-spacing:.3px; padding:6px 10px; border-radius:6px; cursor:pointer; border:1px solid var(--line); color:var(--muted); background:transparent;}
+  #teamPassBtn:hover{border-color:var(--gold); color:var(--gold);}
+  #teamPassOverlay{display:none; position:fixed; inset:0; z-index:500; background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:16px;}
+  #teamPassOverlay.open{display:flex;}
+  #teamPassForm{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:22px; width:min(480px,100%); display:flex; flex-direction:column; gap:9px;}
+  #teamPassForm h3{font-size:16px; letter-spacing:2px; color:var(--gold); font-weight:400;}
+  #teamPassForm p{font:13px/1.5 sans-serif; color:var(--muted);}
+  #teamPassForm label{font:12px sans-serif; color:var(--muted);}
+  #teamPassForm input{width:100%; background:#0d0c0a; border:1px solid var(--line); border-radius:6px; color:var(--ink); padding:9px 11px; font:14px sans-serif; outline:none;}
+  #teamPassForm input:focus{border-color:var(--gold);}
+  #teamPassForm .row{display:flex; gap:8px; justify-content:flex-end; margin-top:4px;}
+  #teamPassForm button{font:13px sans-serif; padding:8px 14px; border-radius:6px; cursor:pointer; border:1px solid var(--line); background:#1e1b14; color:var(--ink);}
+  #teamPassForm button.primary{border-color:var(--gold); color:var(--gold);}
+  #teamPassForm button:disabled{opacity:.5;}
+  #teamPassMsg{font:12.5px sans-serif; color:var(--muted); min-height:16px;}
   /* ── New puzzle / edit idea form ── */
   #ideaOverlay{display:none; position:fixed; inset:0; z-index:500; background:rgba(0,0,0,.6); align-items:center; justify-content:center; padding:16px;}
   #ideaOverlay.open{display:flex;}
@@ -453,12 +468,27 @@
       <div class="dir-head">
         <div class="dir-title">PUZZLE DIRECTORY</div>
         <button id="newPuzzleBtn" type="button">+ New puzzle</button>
+        <button id="teamPassBtn" type="button" title="Set the password the artist types on the Artist page instead of a token">🔑 Artist password</button>
         <input id="dirSearch" type="search" autocomplete="off" placeholder="Search puzzles…" title="Search by number, name, place, chunk (p1g1) or any text. Press / to jump here.">
         <div id="dirFilters"></div>
         <div class="dir-count" id="dirCount"></div>
       </div>
       <ul class="plist" id="plist"></ul>
     </nav>
+    <div id="teamPassOverlay">
+      <form id="teamPassForm" autocomplete="off">
+        <h3>ARTIST PASSWORD</h3>
+        <p>The artist types this password into the Artist page's token box instead of a token. The token is locked with it in your browser; only the locked version is saved to the site.</p>
+        <label for="tpToken">Token for the artist (GitHub, with write access to this project)</label>
+        <input id="tpToken" type="password" placeholder="github_pat_… or ghp_…">
+        <label for="tpPass">Password</label>
+        <input id="tpPass" type="password" placeholder="A short sentence is safer than a word">
+        <label for="tpPass2">Password again</label>
+        <input id="tpPass2" type="password">
+        <div id="teamPassMsg"></div>
+        <div class="row"><button type="button" id="tpCancel">Cancel</button><button type="submit" class="primary" id="tpSave">Lock &amp; save</button></div>
+      </form>
+    </div>
     <div id="ideaOverlay">
       <form id="ideaForm" autocomplete="off">
         <h3 id="ideaHeading">NEW PUZZLE</h3>
@@ -520,6 +550,7 @@
 <script src="artist_uploads.js"></script>
 <script src="artist_review.js"></script>
 <script src="designer_mine.js"></script>
+<script src="team_token.js"></script>
 <script src="assets/custom_tiles.js"></script>
 <script src="thumb_runtime.js"></script>
 <script>
@@ -2564,6 +2595,59 @@ function mineButton(id){
     finally{ b.disabled=false; }
   };
   return b;
+}
+
+/* ── Artist password: the token the artist uses, locked with a password ──
+   Locked here in the browser (AES-GCM, key from PBKDF2-SHA-256 of the
+   password) and saved to team_token.js; Artist Studio unlocks it when the
+   password is typed into its token box. The token itself is never saved. */
+async function lockTeamToken(token,password){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)), iter=310000;
+  const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt']);
+  const data=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(token)));
+  const b64=u=>btoa(String.fromCharCode(...u));
+  return {salt:b64(salt),iv:b64(iv),iter,data:b64(data)};
+}
+const TEAM_HEADER=`/* The token the artist uses, locked with the team password — written by the
+   Puzzle Directory's "Artist password" button through the GitHub API, so don't
+   hand-edit it. AES-GCM with a key from PBKDF2 (SHA-256) of the password; only
+   someone who knows the password can unlock it (Artist Studio does, when the
+   password is typed into its token box). null until a password is set. */
+`;
+if(!CHUNK_PARAM){
+  const ov=document.getElementById('teamPassOverlay'), msg=document.getElementById('teamPassMsg');
+  const close=()=>{ ov.classList.remove('open'); ['tpToken','tpPass','tpPass2'].forEach(i=>document.getElementById(i).value=''); msg.textContent=''; };
+  document.getElementById('teamPassBtn').onclick=()=>{ ov.classList.add('open'); document.getElementById('tpToken').focus(); };
+  document.getElementById('tpCancel').onclick=close;
+  ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
+  document.getElementById('teamPassForm').onsubmit=async e=>{
+    e.preventDefault();
+    const tok=document.getElementById('tpToken').value.trim(), pass=document.getElementById('tpPass').value, pass2=document.getElementById('tpPass2').value;
+    if(!tok||!pass) return msg.textContent='Fill in the token and the password.';
+    if(pass!==pass2) return msg.textContent='The two passwords don\'t match.';
+    if(pass.length<8) return msg.textContent='Use at least 8 characters — a short sentence is best.';
+    if(!needToken()) return;
+    const btn=document.getElementById('tpSave'); btn.disabled=true;
+    try{
+      msg.textContent='Checking the token…';
+      const c=await fetch('https://api.github.com/repos/mbuhadi/Puzzle_Game',{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+tok},cache:'no-store'});
+      if(!c.ok) throw new Error(c.status===401?'that token isn\'t valid':'that token can\'t reach this project');
+      const j=await c.json();
+      if(j.permissions&&j.permissions.push===false) throw new Error('that token can only read, not save');
+      msg.textContent='Locking and saving…';
+      const locked=await lockTeamToken(tok,pass);
+      const r=await fetch(repoApi('team_token.js')+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
+      const sha=r.ok?(await r.json()).sha:null;
+      const body={message:'Set the artist password',branch:'main',content:btoa(unescape(encodeURIComponent(TEAM_HEADER+'const TEAM_TOKEN = '+JSON.stringify(locked,null,1)+';\n')))};
+      if(sha) body.sha=sha;
+      const w=await fetch(repoApi('team_token.js'),{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body)});
+      if(!w.ok) throw await ghFail(w);
+      try{ localStorage.setItem('teamTokenSaved',JSON.stringify({at:Date.now(),map:locked})); }catch(_){}
+      close(); picStatus('Artist password set ✓ — the Artist page accepts it in a minute or two',5000);
+    }catch(err){ msg.textContent='Couldn\'t save: '+err.message; }
+    finally{ btn.disabled=false; }
+  };
 }
 
 /* ── Art from the Artist page ──

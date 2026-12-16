@@ -149,8 +149,8 @@
 <header class="top">
   <div class="brand"><a href="index.html" class="name">Artist Studio</a><span class="of">Puzzle Game</span></div>
   <div class="token">
-    <label for="tok">GitHub token</label>
-    <input id="tok" type="password" autocomplete="off" placeholder="Paste a token to upload">
+    <label for="tok">Password or token</label>
+    <input id="tok" type="password" autocomplete="off" placeholder="Team password, or a GitHub token">
     <button class="btn primary" id="tokSave" type="button">Save</button>
     <button class="btn" id="tokClear" type="button" title="Forget the token on this computer">Clear</button>
     <span id="tokStatus" class="pill wait">No token</span>
@@ -175,6 +175,7 @@
 <script src="artist_uploads.js"></script>
 <script src="artist_review.js"></script>
 <script src="designer_mine.js"></script>
+<script src="team_token.js"></script>
 <script src="thumb_runtime.js"></script>
 <script>
 /* Artist Studio — the puzzles in "Ready for Artist" (Puzzle Directory), and
@@ -208,7 +209,7 @@ let tokenOK = false;
 function setStatus(kind, text) { const s = $('#tokStatus'); s.className = 'pill ' + kind; s.textContent = text; }
 async function checkToken() {
   tokenOK = false;
-  if (!token()) { setStatus('wait', 'No token'); $('#tok').placeholder = 'Paste a token to upload'; return; }
+  if (!token()) { setStatus('wait', 'No token'); $('#tok').placeholder = 'Team password, or a GitHub token'; return; }
   $('#tok').placeholder = '•••••••• saved on this computer';
   setStatus('wait', 'Checking…');
   try {
@@ -220,10 +221,29 @@ async function checkToken() {
     tokenOK = true; setStatus('ok', 'Valid · can upload');
   } catch (e) { setStatus('bad', 'Couldn’t reach GitHub'); }
 }
-$('#tokSave').onclick = () => {
+// The box takes a GitHub token as it is, or the team password, which unlocks
+// the team token (team_token.js, locked by the Puzzle Directory) and uses that
+const looksLikeToken = t => /^(gh[pousr]_|github_pat_)/.test(t);
+const teamToken = () => recent('teamTokenSaved', typeof TEAM_TOKEN !== 'undefined' ? TEAM_TOKEN : null);
+async function unlockTeamToken(password, locked) {
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: bytes(locked.salt), iterations: locked.iter, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(locked.iv) }, key, bytes(locked.data)));
+}
+$('#tokSave').onclick = async () => {
   const t = $('#tok').value.trim();
-  if (!t) return toast('Paste a token first');
-  try { localStorage.setItem('ghToken', t); } catch (e) {}
+  if (!t) return toast('Type the team password or paste a token first');
+  let use = t;
+  if (!looksLikeToken(t)) {
+    const locked = teamToken();
+    if (!locked) return setStatus('bad', 'No team password set up yet');
+    setStatus('wait', 'Unlocking…');
+    try { use = await unlockTeamToken(t, locked); }
+    catch (e) { return setStatus('bad', 'Wrong password'); }
+  }
+  try { localStorage.setItem('ghToken', use); } catch (e) {}
   $('#tok').value = ''; checkToken();
 };
 $('#tok').addEventListener('keydown', e => { if (e.key === 'Enter') $('#tokSave').click(); });
