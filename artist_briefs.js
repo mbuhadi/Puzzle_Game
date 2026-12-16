@@ -5,5 +5,6 @@
    (for the content art) and "<chunk>-inspo-thumb" (for the thumbnail). */
 const ARTIST_BRIEFS = {
  "p10g1": "هني لا تسوي شي",
- "p10p1": "a box with three dials on it. each dial goes from 1-12. each dial has a symbol at the center of it. (theme:بيت عربي قديم + صحراء)"
+ "p10p1": "a box with three dials on it. each dial goes from 1-12. each dial has a symbol at the center of it. (theme:بيت عربي قديم + صحراء)",
+ "p11g1": "صينية عيش ولحم القعدة ارضية مخاد سدو."
 };
