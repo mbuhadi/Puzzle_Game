@@ -118,6 +118,17 @@
   .tile .x:hover{background:var(--bad);}
   .tile .used{position:absolute; left:5px; bottom:5px; font-size:11px; font-weight:600; padding:2px 7px; border-radius:6px; background:var(--ok); color:#fff;}
 
+  /* a given / problem the designer is making: greyed out under a marker cross and a rubber stamp */
+  .item.mine{position:relative;}
+  .item.mine > *:not(.cross){filter:grayscale(1); opacity:.35; pointer-events:none; user-select:none;}
+  .cross{position:absolute; inset:0; pointer-events:none; border-radius:16px; overflow:hidden;}
+  .cross svg{position:absolute; inset:0; width:100%; height:100%;}
+  .cross path{fill:none; stroke:#c0392b; stroke-width:18px; stroke-linecap:round; opacity:.7; vector-effect:non-scaling-stroke;}
+  .cross .stamp{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%) rotate(-6deg); padding:12px 22px; border-radius:8px; text-align:center; white-space:nowrap;
+    background:rgba(255,253,248,.85); color:#b3402e; border:4px double #b3402e; font:700 20px var(--head); text-transform:uppercase; letter-spacing:2px;}
+  .cross .stamp small{display:block; font:600 11px var(--body); letter-spacing:1.5px;}
+  @media(max-width:600px){ .cross .stamp{font-size:15px; padding:9px 14px;} }
+
   /* picture viewer and toast */
   #viewer{display:none; position:fixed; inset:0; z-index:50; background:rgba(20,24,28,.86); align-items:center; justify-content:center; padding:48px;}
   #viewer.open{display:flex;}
@@ -163,6 +174,7 @@
 <script src="artist_briefs.js"></script>
 <script src="artist_uploads.js"></script>
 <script src="artist_review.js"></script>
+<script src="designer_mine.js"></script>
 <script src="thumb_runtime.js"></script>
 <script>
 /* Artist Studio — the puzzles in "Ready for Artist" (Puzzle Directory), and
@@ -186,6 +198,8 @@ function recent(key, fallback) {
 const uploads = () => recent(UPLOADS_KEY, typeof ARTIST_UPLOADS !== 'undefined' ? ARTIST_UPLOADS : {});
 const briefs = () => recent('artistBriefsSaved', typeof ARTIST_BRIEFS !== 'undefined' ? ARTIST_BRIEFS : {});
 const pictures = () => recent('puzzlePicturesSaved', typeof PUZZLE_PICTURES !== 'undefined' ? PUZZLE_PICTURES : {});
+// givens / problems the designer will make themselves ("I'll take care of it" in the Puzzle Directory)
+const mine = () => recent('designerMineSaved', typeof DESIGNER_MINE !== 'undefined' ? DESIGNER_MINE : {});
 
 // ── Token ──
 const token = () => { try { return localStorage.getItem('ghToken') || ''; } catch (e) { return ''; } };
@@ -262,6 +276,7 @@ async function prepare(file) {
 }
 let busy = false;
 async function upload(id, kind, files) {
+  if (mine()[id]) return toast('The designer is making this one — no art needed');
   files = [...files].filter(f => f.type.startsWith('image/'));
   if (!files.length) return toast('Only pictures can be uploaded here');
   if (!tokenOK) return toast(token() ? 'This token can’t upload — check it at the top of the page' : 'Paste your GitHub token at the top of the page first');
@@ -351,10 +366,11 @@ function renderList() {
   if (!list.length) { box.appendChild(el('div', 'empty-list', 'Nothing is ready for you yet. Puzzles appear here when they’re moved to “Ready for Artist”.')); return; }
   for (const p of list) {
     const ids = chunksOf(p), withArt = ids.filter(id => { const u = uploads()[id] || {}; return (u.content || []).length; }).length;
+    const theirs = ids.filter(id => mine()[id]).length;
     const b = el('button', 'pcard' + (current === p.num ? ' on' : '')); b.type = 'button';
     b.append(el('span', 'n', p.num));
     const t = el('span', 't'); const ti = el('div', 'title', p.name || '؟؟؟'); ti.dir = 'auto';
-    t.append(ti, el('div', 'meta', `${ids.length} item${ids.length === 1 ? '' : 's'} · ${withArt} with art`));
+    t.append(ti, el('div', 'meta', `${ids.length} item${ids.length === 1 ? '' : 's'} · ${withArt} with art` + (theirs ? ` · ${theirs} not for you` : '')));
     b.append(t);
     b.onclick = () => { location.hash = '#' + p.num; };
     box.appendChild(b);
@@ -423,6 +439,15 @@ function render() {
     }
     const ups = el('div', 'ups'); ups.append(uploadBox(id, 'content'), uploadBox(id, 'thumbnail'));
     a.appendChild(ups);
+    // the designer is making this one: cross it out with a stamp, and switch its uploads off
+    if (mine()[id]) {
+      a.classList.add('mine');
+      const c = el('div', 'cross');
+      c.innerHTML = '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="M3 5 C 30 32, 55 58, 97 95"/><path d="M96 4 C 70 30, 40 62, 4 96"/></svg>' +
+        '<div class="stamp">I’ll take care of it<small>— don’t work on this —</small></div>';
+      a.appendChild(c);
+    }
     v.appendChild(a);
   }
 }
