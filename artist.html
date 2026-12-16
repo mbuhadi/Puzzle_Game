@@ -214,7 +214,8 @@ async function checkToken() {
   setStatus('wait', 'Checking…');
   try {
     const r = await fetch(API, { headers: headers(), cache: 'no-store' });
-    if (r.status === 401) return setStatus('bad', 'Invalid token');
+    // a token that worked before and now doesn't has usually expired; one from the team password is fixed by typing it again
+    if (r.status === 401) return setStatus('bad', fromTeam() ? 'Expired — type the team password again' : 'Invalid or expired token');
     if (!r.ok) return setStatus('bad', r.status === 404 ? 'No access to the project' : 'Couldn’t check (' + r.status + ')');
     const j = await r.json();
     if (j.permissions && j.permissions.push === false) return setStatus('warn', 'Valid · read-only');
@@ -243,11 +244,21 @@ $('#tokSave').onclick = async () => {
     try { use = await unlockTeamToken(t, locked); }
     catch (e) { return setStatus('bad', 'Wrong password'); }
   }
-  try { localStorage.setItem('ghToken', use); } catch (e) {}
+  // typing the password always replaces the saved token, so a renewed team token is picked up at once
+  try { localStorage.setItem('ghToken', use); localStorage.setItem('ghTokenFromTeam', use === t ? '' : '1'); } catch (e) {}
   $('#tok').value = ''; checkToken();
 };
 $('#tok').addEventListener('keydown', e => { if (e.key === 'Enter') $('#tokSave').click(); });
-$('#tokClear').onclick = () => { try { localStorage.removeItem('ghToken'); } catch (e) {} checkToken(); };
+$('#tokClear').onclick = () => { try { localStorage.removeItem('ghToken'); localStorage.removeItem('ghTokenFromTeam'); } catch (e) {} checkToken(); };
+const fromTeam = () => { try { return !!localStorage.getItem('ghTokenFromTeam'); } catch (e) { return false; } };
+// A failed save whose token has stopped working (expired or cancelled): say what to do, and update the status
+function saveError(prefix, e) {
+  if (/bad credentials|401/i.test(e.message)) {
+    checkToken();
+    return toast(fromTeam() ? 'The token has expired — type the team password at the top again' : 'The token has expired or isn’t valid — check it at the top of the page', 7000);
+  }
+  toast(prefix + e.message, 6000);
+}
 
 // ── Helpers ──
 function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast._t); toast._t = setTimeout(() => t.style.display = 'none', ms); }
@@ -319,7 +330,7 @@ async function upload(id, kind, files) {
     });
     toast(`Uploaded ✓ — ${added.length} picture${added.length > 1 ? 's' : ''}`);
     render();
-  } catch (e) { toast('Upload failed: ' + e.message, 6000); }
+  } catch (e) { saveError('Upload failed: ', e); }
   finally { busy = false; }
 }
 // Whether the Puzzle Directory has picked this upload for the game
@@ -340,7 +351,7 @@ async function remove(id, kind, src) {
     if (r.ok) await fetch(`${API}/contents/${src}`, { method: 'DELETE', headers: headers(), body: JSON.stringify({ message: `Artist: delete ${src}`, branch: BRANCH, sha: (await r.json()).sha }) });
     toast('Deleted');
     render();
-  } catch (e) { toast('Couldn’t delete: ' + e.message, 6000); }
+  } catch (e) { saveError('Couldn’t delete: ', e); }
   finally { busy = false; }
 }
 
@@ -370,7 +381,7 @@ function reviewSwitch(p) {
       if (!w.ok) throw await fail(w);
       try { localStorage.setItem(REVIEW_KEY, JSON.stringify({ at: Date.now(), map: sorted })); } catch (e) {}
       toast(on ? 'Marked ready for review ✓' : 'Marked not ready yet');
-    } catch (e) { setReviewLook(b, !on); toast('Couldn’t save: ' + e.message, 6000); }
+    } catch (e) { setReviewLook(b, !on); saveError('Couldn’t save: ', e); }
     finally { b.disabled = false; }
   };
   return b;
