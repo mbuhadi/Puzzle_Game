@@ -203,7 +203,10 @@ const pictures = () => recent('puzzlePicturesSaved', typeof PUZZLE_PICTURES !== 
 const mine = () => recent('designerMineSaved', typeof DESIGNER_MINE !== 'undefined' ? DESIGNER_MINE : {});
 
 // ── Token ──
-const token = () => { try { return localStorage.getItem('ghToken') || ''; } catch (e) { return ''; } };
+// The artist's token is kept under its own name, apart from the studios' 'ghToken',
+// so signing in here never replaces the token the designer's pages use
+const TOKEN_KEY = 'artistToken';
+const token = () => { try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; } };
 const headers = () => ({ Accept: 'application/vnd.github+json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}) });
 let tokenOK = false;
 function setStatus(kind, text) { const s = $('#tokStatus'); s.className = 'pill ' + kind; s.textContent = text; }
@@ -245,12 +248,12 @@ $('#tokSave').onclick = async () => {
     catch (e) { return setStatus('bad', 'Wrong password'); }
   }
   // typing the password always replaces the saved token, so a renewed team token is picked up at once
-  try { localStorage.setItem('ghToken', use); localStorage.setItem('ghTokenFromTeam', use === t ? '' : '1'); } catch (e) {}
+  try { localStorage.setItem(TOKEN_KEY, use); localStorage.setItem('artistTokenFromTeam', use === t ? '' : '1'); } catch (e) {}
   $('#tok').value = ''; checkToken();
 };
 $('#tok').addEventListener('keydown', e => { if (e.key === 'Enter') $('#tokSave').click(); });
-$('#tokClear').onclick = () => { try { localStorage.removeItem('ghToken'); localStorage.removeItem('ghTokenFromTeam'); } catch (e) {} checkToken(); };
-const fromTeam = () => { try { return !!localStorage.getItem('ghTokenFromTeam'); } catch (e) { return false; } };
+$('#tokClear').onclick = () => { try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem('artistTokenFromTeam'); } catch (e) {} checkToken(); };
+const fromTeam = () => { try { return !!localStorage.getItem('artistTokenFromTeam'); } catch (e) { return false; } };
 // A failed save whose token has stopped working (expired or cancelled): say what to do, and update the status
 function saveError(prefix, e) {
   if (/bad credentials|401/i.test(e.message)) {

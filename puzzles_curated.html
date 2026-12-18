@@ -2177,7 +2177,11 @@ const IDEAS_HEADER=`/* Puzzle ideas and details — written by the Puzzle Direct
 const ideasApi=`https://api.github.com/repos/mbuhadi/Puzzle_Game/contents/${IDEAS_FILE}`;
 const ghToken=()=>{ try{ return localStorage.getItem('ghToken')||''; }catch(e){ return ''; } };
 const ghHeaders=()=>({ Accept:'application/vnd.github+json', ...(ghToken()?{Authorization:'Bearer '+ghToken()}:{}) });
-async function ghFail(r){ try{ return new Error((await r.json()).message||r.statusText); }catch(e){ return new Error(r.statusText||'HTTP '+r.status); } }
+// A refused token (expired, cancelled or mistyped) is forgotten, so the next save asks for a fresh one
+async function ghFail(r){
+  if(r.status===401){ try{ localStorage.removeItem('ghToken'); }catch(e){} return new Error('GitHub refused your token (it may have expired) — try again and paste a fresh one'); }
+  try{ return new Error((await r.json()).message||r.statusText); }catch(e){ return new Error(r.statusText||'HTTP '+r.status); }
+}
 // The current list straight from the repo (the site can lag a minute behind a save)
 async function readIdeasFile(){
   const r=await fetch(ideasApi+'?ref=main',{headers:ghHeaders(),cache:'no-store'});

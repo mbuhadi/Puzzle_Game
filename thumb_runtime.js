@@ -212,6 +212,7 @@ const TH = (() => {
       content: btoa(unescape(encodeURIComponent(JSON.stringify(d, null, 1) + '\n'))) };
     if (sha) body.sha = sha;
     const w = await fetch(api(path), { method: 'PUT', headers: headers(), body: JSON.stringify(body) });
+    if (w.status === 401) { try { localStorage.removeItem('ghToken'); } catch (e) {} throw new Error('GitHub refused your token (it may have expired) — try again and paste a fresh one'); }
     if (!w.ok) { let m = w.statusText; try { m = (await w.json()).message || m; } catch (e) {} throw new Error(m); }
     try { localStorage.setItem(recentKey(id), JSON.stringify({ at: Date.now(), data: d })); } catch (e) {}
     forget(id);
