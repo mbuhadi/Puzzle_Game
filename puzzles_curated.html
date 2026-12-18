@@ -44,6 +44,9 @@
   .pitem .ploc{font:12px sans-serif; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
   .pitem .pcat-lbl{font:10px sans-serif; letter-spacing:.5px; color:var(--dim); white-space:nowrap;}
   .dir-empty{padding:14px; font:13px sans-serif; color:var(--dim);}
+  .empty-cat{display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:8px; min-height:50vh; padding:40px 20px;}
+  .empty-cat .t{font:22px 'Cinzel',serif; color:var(--gold); letter-spacing:1px;}
+  .empty-cat .s{font:14px sans-serif; color:var(--dim);}
   .pnum{font:12px sans-serif; letter-spacing:3px; color:var(--dim); margin-bottom:2px;}
   .design-note{background:var(--panel2); border:1px dashed var(--gold); border-radius:8px; padding:18px 22px; margin:14px 0;
     font:16px/1.7 sans-serif; color:var(--ink); max-width:640px;}
@@ -1862,6 +1865,7 @@ function refreshDirectory(){
   let empty=document.getElementById('dirEmpty');
   if(!shown&&!empty){ empty=document.createElement('div'); empty.id='dirEmpty'; empty.className='dir-empty'; plist.after(empty); }
   if(empty) empty.textContent=searching?'No puzzles match.':`No puzzles in ${catName(dirCat)} yet.`;
+  plist.style.flex=shown?'':'0';   // so the note sits right under the tabs, not at the bottom
   if(shown&&empty) empty.remove();
 }
 if (!CHUNK_PARAM) {
@@ -1878,8 +1882,9 @@ if (!CHUNK_PARAM) {
     b.innerHTML='<span class="l"></span><span class="n"></span>'; b.querySelector('.l').textContent=label;
     b.onclick=()=>{
       setDirCat(id);
-      // show a puzzle from the category picked (the first one), unless the one open is already in it
-      if(PUZZLES[currentPuzzleIndex]?.category!==id){ const i=PUZZLES.findIndex(p=>p.category===id); if(i>=0) select(i); }
+      // show a puzzle from the category picked (the first one), unless the one open is already in it;
+      // an empty category says so
+      if(PUZZLES[currentPuzzleIndex]?.category!==id){ const i=PUZZLES.findIndex(p=>p.category===id); i>=0?select(i):showEmptyCategory(id); }
     };
     fl.appendChild(b);
   });
@@ -1904,8 +1909,18 @@ if (!CHUNK_PARAM) {
   refreshDirectory();
 }
 
+// The detail area when the chosen category has no puzzles
+function showEmptyCategory(cat){
+  if(teardown){ teardown(); teardown=null; }
+  [...plist.children].forEach(el=>el.classList.remove('active'));
+  currentPuzzleIndex=-1;
+  history.replaceState(null,'',location.pathname+location.search);
+  document.getElementById('soundsPanel').style.display='none';   // no puzzle, so no sounds to set
+  detail.innerHTML=`<div class="empty-cat"><div class="t">There are no puzzles in this category</div><div class="s">${catName(cat)} is empty. Move a puzzle here with its “Move to category” dropdown.</div></div>`;
+}
 function select(i){
   if(teardown){ teardown(); teardown=null; }
+  document.getElementById('soundsPanel').style.display='';
   [...plist.children].forEach((el,j)=>el.classList.toggle('active',j===i));
   plist.children[i]?.scrollIntoView({block:'nearest'});
   const p=PUZZLES[i];
@@ -1996,7 +2011,7 @@ if (!CHUNK_PARAM) {
   const fromHash=PUZZLES.findIndex(p=>'#'+p.num===location.hash);
   if(fromHash>=0&&PUZZLES[fromHash].category!==dirCat) setDirCat(PUZZLES[fromHash].category);
   const first=PUZZLES.findIndex(p=>p.category===dirCat);
-  select(fromHash>=0?fromHash:Math.max(0,first));
+  if(fromHash>=0) select(fromHash); else if(first>=0) select(first); else showEmptyCategory(dirCat);
 } else {
   // Single-chunk mode: show only the matching chunk, full-screen, no navigation
   (function() {
