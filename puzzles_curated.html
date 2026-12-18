@@ -482,9 +482,7 @@
         <label for="tpToken">Token for the artist (GitHub, with write access to this project)</label>
         <input id="tpToken" type="password" placeholder="github_pat_… or ghp_…">
         <label for="tpPass">Password</label>
-        <input id="tpPass" type="password" placeholder="A short sentence is safer than a word">
-        <label for="tpPass2">Password again</label>
-        <input id="tpPass2" type="password">
+        <input id="tpPass" type="text" placeholder="Whatever the artist will type">
         <div id="teamPassMsg"></div>
         <div class="row"><button type="button" id="tpCancel">Cancel</button><button type="submit" class="primary" id="tpSave">Lock &amp; save</button></div>
       </form>
@@ -2617,16 +2615,14 @@ const TEAM_HEADER=`/* The token the artist uses, locked with the team password �
 `;
 if(!CHUNK_PARAM){
   const ov=document.getElementById('teamPassOverlay'), msg=document.getElementById('teamPassMsg');
-  const close=()=>{ ov.classList.remove('open'); ['tpToken','tpPass','tpPass2'].forEach(i=>document.getElementById(i).value=''); msg.textContent=''; };
+  const close=()=>{ ov.classList.remove('open'); ['tpToken','tpPass'].forEach(i=>document.getElementById(i).value=''); msg.textContent=''; };
   document.getElementById('teamPassBtn').onclick=()=>{ ov.classList.add('open'); document.getElementById('tpToken').focus(); };
   document.getElementById('tpCancel').onclick=close;
   ov.addEventListener('click',e=>{ if(e.target===ov) close(); });
   document.getElementById('teamPassForm').onsubmit=async e=>{
     e.preventDefault();
-    const tok=document.getElementById('tpToken').value.trim(), pass=document.getElementById('tpPass').value, pass2=document.getElementById('tpPass2').value;
+    const tok=document.getElementById('tpToken').value.trim(), pass=document.getElementById('tpPass').value.trim();
     if(!tok||!pass) return msg.textContent='Fill in the token and the password.';
-    if(pass!==pass2) return msg.textContent='The two passwords don\'t match.';
-    if(pass.length<8) return msg.textContent='Use at least 8 characters — a short sentence is best.';
     if(!needToken()) return;
     const btn=document.getElementById('tpSave'); btn.disabled=true;
     try{
