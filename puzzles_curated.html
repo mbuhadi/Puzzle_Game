@@ -1876,7 +1876,11 @@ if (!CHUNK_PARAM) {
   CATEGORIES.forEach(([id,label])=>{
     const b=document.createElement('span'); b.className='dir-cat'+(id===dirCat?' on':''); b.dataset.cat=id;
     b.innerHTML='<span class="l"></span><span class="n"></span>'; b.querySelector('.l').textContent=label;
-    b.onclick=()=>setDirCat(id);
+    b.onclick=()=>{
+      setDirCat(id);
+      // show a puzzle from the category picked (the first one), unless the one open is already in it
+      if(PUZZLES[currentPuzzleIndex]?.category!==id){ const i=PUZZLES.findIndex(p=>p.category===id); if(i>=0) select(i); }
+    };
     fl.appendChild(b);
   });
   const search=document.getElementById('dirSearch');
