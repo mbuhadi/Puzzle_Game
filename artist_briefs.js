@@ -6,5 +6,5 @@
 const ARTIST_BRIEFS = {
  "p10g1": "هني لا تسوي شي",
  "p10p1": "a box with three dials on it. each dial goes from 1-12. each dial has a symbol at the center of it. (theme:بيت عربي قديم + صحراء)",
- "p11g1": "number 4 hidden in a painting in the background of the courtyard. (بيت عربي وبالنص في نافورة)"
+ "p11g1": "number 4 hidden in a painting in the background of the courtyard(حوش). بيت عربي قديم"
 };
