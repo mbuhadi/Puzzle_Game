@@ -16,6 +16,13 @@ const PUZZLE_PICTURES = {
    "h": 941
   }
  ],
+ "p11g3-inspo-content": [
+  {
+   "src": "puzzle_images/p11g3-inspo-content-17980447134250.webp",
+   "w": 1600,
+   "h": 941
+  }
+ ],
  "p11g4-inspo-content": [
   {
    "src": "puzzle_images/p11g4-inspo-content-17980445870130.webp",
