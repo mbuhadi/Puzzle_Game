@@ -500,8 +500,7 @@
         <div id="ideaMsg"></div>
         <div class="row">
           <button type="button" class="danger" id="ideaDelete">Delete</button>
-          <button type="button" id="ideaCancel">Cancel</button>
-          <button type="submit" class="primary" id="ideaSave">Save</button>
+          <button type="submit" class="primary" id="ideaSave" title="Saves your changes and closes — so do Esc and clicking outside">Done</button>
         </div>
       </form>
     </div>
@@ -2247,10 +2246,24 @@ function openIdeaForm(p){
   document.getElementById('ideaText').placeholder=p&&!p.ideaOnly?'Optional for a puzzle that\'s already built':'Describe the puzzle: what the player sees, what they have to work out, the answer…';
   document.getElementById('ideaDelete').style.display=p&&p.ideaOnly?'':'none';
   document.getElementById('ideaMsg').textContent=p?'':`This will be puzzle ${Math.max(0,...PUZZLES.map(q=>+q.num||0))+1}.`;
+  ideaOpened=ideaFields();
   document.getElementById('ideaOverlay').classList.add('open');
   document.getElementById(p?'ideaText':'ideaTitle').focus();
 }
-function closeIdeaForm(){ document.getElementById('ideaOverlay').classList.remove('open'); }
+let ideaOpened='', ideaSaving=false;
+const ideaFields=()=>JSON.stringify([document.getElementById('ideaTitle').value.trim(),document.getElementById('ideaText').value.trim()]);
+function hideIdeaForm(){ document.getElementById('ideaOverlay').classList.remove('open'); }
+// Closing the form (Done, Esc or clicking outside) saves what changed; nothing changed just closes
+function closeIdeaForm(){
+  if(ideaSaving) return;
+  if(ideaFields()===ideaOpened) return hideIdeaForm();
+  // a new puzzle needs its idea: without one there is nothing to save
+  if(!ideaEditing&&!document.getElementById('ideaText').value.trim()){
+    if(confirm('A new puzzle needs an idea before it can be saved. Close and drop it?')) hideIdeaForm();
+    return;
+  }
+  saveIdea(false);
+}
 async function saveIdea(del){
   const title=document.getElementById('ideaTitle').value.trim(), idea=document.getElementById('ideaText').value.trim();
   const msg=document.getElementById('ideaMsg');
@@ -2261,7 +2274,7 @@ async function saveIdea(del){
     if(!(await TeamUnlock.ask('Saving writes the puzzle to the website (GitHub repo).'))) return;
   }
   const btns=[...document.querySelectorAll('#ideaForm button')];
-  btns.forEach(b=>b.disabled=true); msg.textContent='Saving…';
+  btns.forEach(b=>b.disabled=true); msg.textContent='Saving…'; ideaSaving=true;
   try{
     const {list,sha}=await readIdeasFile();
     let num, message;
@@ -2289,14 +2302,13 @@ async function saveIdea(del){
   }catch(e){
     if(/bad credentials/i.test(e.message)){ try{ localStorage.removeItem('ghToken'); }catch(_){} }
     msg.textContent='Couldn\'t save: '+e.message;
-    btns.forEach(b=>b.disabled=false);
+    btns.forEach(b=>b.disabled=false); ideaSaving=false;
   }
 }
 if(!CHUNK_PARAM){
   document.getElementById('newPuzzleBtn').onclick=()=>openIdeaForm(null);
-  document.getElementById('ideaCancel').onclick=closeIdeaForm;
   document.getElementById('ideaDelete').onclick=()=>saveIdea(true);
-  document.getElementById('ideaForm').onsubmit=e=>{ e.preventDefault(); saveIdea(false); };
+  document.getElementById('ideaForm').onsubmit=e=>{ e.preventDefault(); closeIdeaForm(); };
   document.getElementById('ideaOverlay').addEventListener('click',e=>{ if(e.target.id==='ideaOverlay') closeIdeaForm(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&document.getElementById('ideaOverlay').classList.contains('open')) closeIdeaForm(); });
 }
@@ -2750,18 +2762,28 @@ function editBrief(id,zone){
   if(zone.querySelector('.chunk-edit')) return;
   const shown=zone.querySelector('.brief-text');
   const box=document.createElement('div'); box.className='chunk-edit';
-  box.innerHTML='<textarea dir="auto" placeholder="What should the artist make for this one? The scene, objects, style, what must be hidden or visible…"></textarea><div class="row"><button type="button" class="primary">Save</button><button type="button">Cancel</button></div>';
-  const ta=box.querySelector('textarea'); ta.value=artistBriefs()[id]||'';
+  box.innerHTML='<textarea dir="auto" placeholder="What should the artist make for this one? The scene, objects, style, what must be hidden or visible…"></textarea><div class="row"><button type="button" class="primary" title="Saves — so does clicking anywhere else; Esc undoes">Done</button></div>';
+  const ta=box.querySelector('textarea'), was=(artistBriefs()[id]||'').trim(); ta.value=was;
   shown.replaceWith(box); ta.focus();
-  const [save,cancel]=box.querySelectorAll('button');
-  cancel.onclick=()=>box.replaceWith(shown);
-  save.onclick=async()=>{
-    if(picBusy||!(await needToken())) return;
-    picBusy=true; picStatus('Saving…'); save.disabled=true;
-    try{ await saveBrief(id,ta.value.trim()); picStatus('Saved ✓',2500); select(currentPuzzleIndex); }
-    catch(e){ picStatus('Couldn\'t save: '+e.message,6000); save.disabled=false; }
+  const done=box.querySelector('button');
+  let finished=false;
+  // closing the box saves the text if it changed (clicking away, or Done)
+  const finish=async keep=>{
+    if(finished) return;
+    const text=ta.value.trim();
+    if(!keep||text===was){ finished=true; box.replaceWith(shown); return; }
+    if(picBusy){ picStatus('Still saving the last change…',2500); return; }
+    finished=true; done.disabled=true; ta.disabled=true;
+    if(!(await needToken())){ finished=false; done.disabled=false; ta.disabled=false; return; }
+    picBusy=true; picStatus('Saving…');
+    try{ await saveBrief(id,text); picStatus('Saved ✓',2500); select(currentPuzzleIndex); }
+    catch(e){ picStatus('Couldn\'t save: '+e.message,6000); finished=false; done.disabled=false; ta.disabled=false; }
     finally{ picBusy=false; }
   };
+  done.onmousedown=e=>e.preventDefault();   // keep the focus, so Done and the click-away don't both fire
+  done.onclick=()=>finish(true);
+  ta.addEventListener('blur',()=>finish(true));
+  ta.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); finish(false); } });
 }
 
 /* ── Picture viewer: a picture from Pics to help artist, over the page ── */
