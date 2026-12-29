@@ -9,5 +9,6 @@ const ARTIST_BRIEFS = {
  "p11g1": "number 4 hidden in a painting in the background of the courtyard(حوش). بيت عربي - فكر في بيت امي صفية",
  "p11g2": "number 2 hidden in a painting in the background of the courtyard(حوش). بيت عربي - فكر في بيت امي صفية",
  "p11g3": "number 9 hidden in a painting in the background of the courtyard(حوش). بيت عربي - فكر في بيت امي صفية",
- "p11g4": "number 8 hidden in a painting in the background of the courtyard(حوش). بيت عربي - فكر في بيت امي صفية"
+ "p11g4": "number 8 hidden in a painting in the background of the courtyard(حوش). بيت عربي - فكر في بيت امي صفية",
+ "p12p1": "for the thumbnail: isometric view of the board. doesn't have to be detailed or precise. it's main purpose is just to show that 'here we're going to interact with a board'\n\ncontent: precise top down view of the board. this is the part i will tell AI to make interactable so that placing the pieces according to some logic will solve the puzzle."
 };
