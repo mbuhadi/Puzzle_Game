@@ -5,6 +5,5 @@
 const DESIGNER_MINE = {
  "p10g1": true,
  "p12g1": true,
- "p13g1": true,
  "p14p1": true
 };
