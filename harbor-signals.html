@@ -33,6 +33,19 @@ button:disabled{opacity:.4;cursor:default}
 #msg{min-height:26px;margin:12px 0;color:#ffd37a}
 #clue{font-size:22px;font-weight:700}
 @media(max-width:600px){#grid{grid-template-columns:repeat(4,1fr);gap:7px}.buoy{min-height:78px}body{padding:10px}}
+/* TV: whole game fits one screen, with a safe margin for sets that crop the edges */
+body.tv{padding:2.5vh 3vw;height:100vh;overflow:hidden}
+.tv main{max-width:none;height:95vh;display:flex;flex-direction:column}
+.tv header{display:none}
+.tv #game{flex:1;min-height:0;display:flex;flex-direction:column}
+.tv .score{margin-bottom:1.2vh}.tv .team{font-size:3vh;padding:.8vh 1.5vw;border-width:4px}
+.tv .panel{padding:1.4vh 1.5vw;margin-bottom:1.4vh;font-size:2.6vh}
+.tv h2{font-size:3.2vh;margin-bottom:.6vh}.tv #clue{font-size:4vh}
+.tv button{font-size:2.6vh;padding:.8vh 1.4vw;min-height:0}
+.tv #grid{flex:1;min-height:0;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(4,1fr);gap:1.3vh}
+.tv .buoy{min-height:0;font-size:min(3.6vh,2.1vw);padding:0}.tv .buoy span{font-size:3.6vh}
+.tv #msg{font-size:2.8vh;margin:.8vh 0;min-height:4.2vh}.tv #codeLabel{font-size:2.6vh;flex:1}
+.tv :focus{outline:.7vh solid #ffd37a;outline-offset:.3vh}
 </style>
 </head>
 <body><main>
@@ -48,8 +61,8 @@ button:disabled{opacity:.4;cursor:default}
     <li>Once per game, a crew can fire a <b>flare</b> 🎇 for two extra taps.</li>
     <li>Find all your boats first to win. The starting crew has 8, the other has 7.</li>
   </ul>
-  <label class="row"><input id="phones" type="checkbox" style="min-height:0;width:20px;height:20px"> Keepers use their own phones for the chart</label>
-  <div class="row"><button id="play" class="go">Start a game</button></div>
+  <div class="row"><button id="tv" class="go">📺 Play on a TV</button><button id="play">Play on one shared screen</button></div>
+  <p style="color:var(--dim);margin-top:8px">On a TV, Keepers see the chart on their own phones, so it never shows on the big screen.</p>
   <div class="row"><input id="code" maxlength="5" placeholder="Harbor code" aria-label="Harbor code" style="width:150px"><button id="join">I'm a Keeper: show chart</button></div>
   <p id="err" role="alert"></p>
 </section>
@@ -81,15 +94,43 @@ function deal(code){
   const kinds=mix([...Array(8).fill(first),...Array(7).fill(1-first),...Array(6).fill('f'),...Array(3).fill('s')]);
   return{code,turn:first,cells:words.map((word,i)=>({word,kind:kinds[i],open:false})),hull:[2,2],flare:[true,true],left:0,clue:'',winner:null};
 }
-function begin(code,keeper){
-  G=deal(code);G.keeper=keeper;G.phones=$('phones').checked;G.phase=keeper?'chart':G.phones?'signal':'pass';
+function begin(code,keeper,tv){
+  G=deal(code);G.keeper=keeper;G.phones=!!tv;document.body.classList.toggle('tv',G.phones);G.phase=keeper?'chart':G.phones?'signal':'pass';
   $('start').hidden=true;$('game').hidden=false;
-  say(keeper?'This is the secret chart. Keep it away from your crew!':'');draw();
+  say(keeper?'This is the secret chart. Keep it away from your crew! Tap a word to dim it once it is found.':'');draw();
 }
 const say=t=>$('msg').textContent=t;
 const boats=t=>G.cells.filter(c=>c.kind===t&&!c.open).length;
 
 function draw(){
+  const f=document.activeElement, at=[...$('grid').children].indexOf(f);
+  render();
+  if(G.phones)focusNear(at);
+}
+// TV remotes send arrow keys; keep something focused and move to the nearest button.
+const live=()=>[...document.querySelectorAll('button,input,a')].filter(b=>!b.disabled&&b.offsetParent);
+function focusNear(at){
+  const cells=[...$('grid').children].filter(b=>!b.disabled);
+  const t=cells.length?(cells.find(b=>[...$('grid').children].indexOf(b)>=at)||cells[0]):$('controls').querySelector('button:not(:disabled)')||$('again');
+  t.focus();
+}
+addEventListener('keydown',e=>{
+  const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],37:[-1,0],39:[1,0],38:[0,-1],40:[0,1]}[e.key]||{37:[-1,0],39:[1,0],38:[0,-1],40:[0,1]}[e.keyCode];
+  const a=document.activeElement;
+  if(!d||a.tagName==='SELECT'||(a.tagName==='INPUT'&&d[0]))return;
+  e.preventDefault();const all=live();if(!all.includes(a))return all[0]&&all[0].focus();
+  const mid=b=>{const q=b.getBoundingClientRect();return[q.left+q.width/2,q.top+q.height/2]},[x,y]=mid(a);
+  let best=null,score=1e9;
+  for(const b of all){if(b===a)continue;const[m,n]=mid(b),fwd=(m-x)*d[0]+(n-y)*d[1],side=Math.abs((m-x)*d[1])+Math.abs((n-y)*d[0]);
+    if(fwd<5||(d[0]&&side>30))continue;const v=d[0]?fwd+side*3:fwd*3+side;if(v<score){score=v;best=b}}
+  if(best)best.focus();
+});
+let lock;
+async function awake(){try{lock=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(G&&G.phones&&!document.hidden&&!$('game').hidden)awake()});
+if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(...n){this.textContent='';this.append(...n)}; // older TV browsers
+
+function render(){
   for(const t of[0,1]){
     const p=$('t'+t);p.className='team '+['coral','mint'][t]+(G.turn===t&&G.winner==null?' on':'');
     p.replaceChildren(el('b',NAMES[t]+(G.keeper&&G.turn===t?' (starts)':'')));
@@ -99,9 +140,9 @@ function draw(){
   $('grid').replaceChildren(...G.cells.map((c,i)=>{
     const vis=c.open||show, b=el('button',null,'buoy'+(vis?' k'+c.kind:'')+(show&&c.open?' found':''));
     if(vis){const s=el('span',ICON[c.kind]);s.setAttribute('aria-hidden','true');b.append(s);b.setAttribute('aria-label',c.word+', '+KIND[c.kind]+(c.open?', found':''))}
-    b.append(el('div',c.word));b.disabled=c.open||G.phase!=='guess';b.onclick=()=>tap(i);return b;
+    b.append(el('div',c.word));b.disabled=!G.keeper&&(c.open||G.phase!=='guess');b.onclick=()=>{if(G.keeper){c.open=!c.open;draw()}else tap(i)};return b;
   }));
-  $('codeLabel').textContent='Harbor code: '+G.code;
+  $('codeLabel').textContent=G.phones?`Keepers: open ${location.protocol.startsWith('http')?location.host+location.pathname:'this game'} on your phone · Harbor code: ${G.code}`:'Harbor code: '+G.code;
   controls();
 }
 function controls(){
@@ -110,6 +151,10 @@ function controls(){
   if(G.phase==='pass'){
     box.append(el('h2',`Pass the screen to the ${n} Keeper`));
     const b=el('button','I am the Keeper, show the chart','go');b.onclick=()=>{G.phase='signal';say('');draw()};row.append(b);
+  }else if(G.phase==='signal'&&G.phones){
+    box.append(el('h2',`${n} Keeper: say one word out loud, then pick how many buoys`));
+    for(let i=1;i<=boats(G.turn);i++){const b=el('button',i,i===1?'go':'');b.setAttribute('aria-label',i+' buoys');
+      b.onclick=()=>{G.clue='Signal for '+i;G.left=i;G.phase='guess';say('');draw()};row.append(b)}
   }else if(G.phase==='signal'){
     box.append(el('h2',`${n} Keeper: send your signal`));
     const f=el('form',null,'row'),w=el('input'),s=el('select'),b=el('button','Send signal','go');
@@ -144,12 +189,18 @@ function tap(i){
   // the last tap can still be extended by an unused flare, so the crew ends the turn itself
   if(--G.left<=0&&!G.flare[me])return next(what+' No taps left.');
   say(what+(G.left<=0?' No taps left: fire your flare or end the turn.':' Keep going!'));draw();
-  if(G.left<=0)for(const b of $('grid').children)b.disabled=true;
+  if(G.left<=0){for(const b of $('grid').children)b.disabled=true;if(G.phones)focusNear(0)}
 }
-$('play').onclick=()=>begin(Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>ABC[x%32]).join(''),false);
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>ABC[x%32]).join('');
+$('play').onclick=()=>begin(newCode(),false);
+$('tv').onclick=()=>{const d=document.documentElement;
+  try{const f=d.requestFullscreen?d.requestFullscreen():d.webkitRequestFullscreen&&d.webkitRequestFullscreen();if(f&&f.catch)f.catch(()=>{})}catch(e){}
+  awake();begin(newCode(),false,true)};
 $('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();
   if(c.length!==5||[...c].some(x=>!ABC.includes(x)))return $('err').textContent='Enter the 5-character code shown under the board.';
   $('err').textContent='';begin(c,true)};
 $('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
-$('again').onclick=()=>{if(G.winner==null&&!G.keeper&&!confirm('Leave this game?'))return;$('game').hidden=true;$('start').hidden=false};
+$('again').onclick=()=>{if(G.winner==null&&!G.keeper&&!confirm('Leave this game?'))return;$('game').hidden=true;$('start').hidden=false;
+  document.body.classList.remove('tv');if(lock)lock.release().catch(()=>{});lock=null;$('tv').focus()};
+$('tv').focus();
 </script></body></html>
