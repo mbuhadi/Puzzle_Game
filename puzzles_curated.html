@@ -2249,7 +2249,27 @@ const THEMES_HEADER=`/* The list of puzzle themes — written by the Puzzle Dire
    dropdown through the GitHub API, so you rarely need to hand-edit it. Each
    puzzle's chosen theme is kept with it in puzzle_ideas.js ("theme"). */
 `;
-function themeList(){ return recentMap('puzzleThemesSaved',typeof PUZZLE_THEMES!=='undefined'?PUZZLE_THEMES:[]); }
+// The saved list, plus any theme a puzzle already uses: so a theme is offered on
+// every puzzle even when this browser still holds an older copy of the list
+function themeList(){
+  const list=[...recentMap('puzzleThemesSaved',typeof PUZZLE_THEMES!=='undefined'?PUZZLE_THEMES:[])];
+  for(const p of PUZZLES) if(p.theme&&!list.includes(p.theme)) list.push(p.theme);
+  return list;
+}
+// The site can serve the list a few minutes late: read the latest from GitHub once
+// the page is open, and refresh the dropdown if it has new themes
+async function refreshThemes(){
+  try{
+    const r=await fetch(repoApi(THEMES_FILE)+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
+    if(!r.ok) return;
+    const m=decodeURIComponent(escape(atob((await r.json()).content.replace(/\s/g,'')))).match(/const PUZZLE_THEMES = ([\s\S]*);\s*$/);
+    const list=m?JSON.parse(m[1]):[];
+    if(list.every(t=>themeList().includes(t))) return;
+    try{ localStorage.setItem('puzzleThemesSaved',JSON.stringify({at:Date.now(),map:list})); }catch(e){}
+    const sel=document.getElementById('pthemeSel');
+    if(sel&&sel.value!=='__new__') sel.innerHTML=themeOptions(sel.value);
+  }catch(e){}
+}
 function themeOptions(cur){
   const esc=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
   const list=[...themeList()]; if(cur&&!list.includes(cur)) list.push(cur);
@@ -2281,6 +2301,7 @@ function chooseTheme(p,sel){
   changeMeta(p,theme?`Set puzzle ${p.num}'s theme: ${theme}`:`Clear puzzle ${p.num}'s theme`,e=>{ if(theme) e.theme=theme; else delete e.theme; },
     isNew?()=>addThemeToFile(theme):null);
 }
+setTimeout(refreshThemes,0);
 function movePuzzle(p,cat){ changeMeta(p,`Move puzzle ${p.num} to ${catName(cat)}`,e=>{ e.category=cat; }); }
 function openIdeaForm(p){
   ideaEditing=p||null;
