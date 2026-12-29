@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbor Signals</title>
+<style>
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+:root{--coral:#ff7a5c;--mint:#4fd6b8;--ink:#071d2b;--foam:#e9f4f2;--dim:#93b3bd;--panel:#0f3245}
+body{min-height:100vh;background:linear-gradient(#0b2a3c,#071d2b);color:var(--foam);font:16px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:980px;margin:auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:24px} h2{font-size:22px;margin-bottom:8px} a{color:var(--dim)}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #2c5a6e;padding:10px 14px;background:#0b2636;color:var(--foam);min-height:44px}
+button{cursor:pointer;font-weight:650} button:hover{border-color:var(--foam)}
+button.go{background:#ffd37a;color:var(--ink);border-color:#ffd37a}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #ffd37a;outline-offset:2px}
+.panel{background:var(--panel);border-radius:16px;padding:20px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.start{max-width:600px;margin:3vh auto}
+.start .row{margin-top:16px} ul{padding-left:20px;margin:10px 0;color:#c8dde0} li{margin:5px 0}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.team{background:var(--panel);border-radius:12px;padding:10px 14px;border:2px solid transparent;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.team.on{border-color:currentColor}.coral{color:var(--coral)}.mint{color:var(--mint)}
+#grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.buoy{min-height:92px;padding:8px 2px;border-radius:46px 46px 14px 14px;background:#e9f4f2;color:var(--ink);border:3px solid #e9f4f2;font-size:clamp(11px,1.9vw,17px);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow-wrap:anywhere}
+.buoy:disabled{opacity:1}.buoy span{font-size:20px;line-height:1.2}
+.k0{background:var(--coral);border-color:var(--coral)}.k1{background:var(--mint);border-color:var(--mint)}
+.kf{background:#8ba3ad;border-color:#8ba3ad}.ks{background:#1b1030;color:#fff;border-color:#b98cff}
+.found{opacity:.55!important}
+#msg{min-height:26px;margin:12px 0;color:#ffd37a}
+#clue{font-size:22px;font-weight:700}
+@media(max-width:600px){#grid{grid-template-columns:repeat(4,1fr);gap:7px}.buoy{min-height:78px}body{padding:10px}}
+</style>
+</head>
+<body><main>
+<header><h1>⚓ Harbor Signals</h1><a href="index.html">Home</a></header>
+
+<section id="start" class="panel start">
+  <h2>Two crews. One foggy harbor.</h2>
+  <ul>
+    <li>Split into <b class="coral">Coral</b> and <b class="mint">Mint</b>. Each crew picks a <b>Keeper</b>, who sees the secret chart.</li>
+    <li>The Keeper sends one word and a number: how many buoys the word points to.</li>
+    <li>The crew taps that many buoys. Finding your boats keeps the turn going. Fog 🌫️ or a rival boat ends it.</li>
+    <li>Storms 🌀 break your hull. Each crew has two hulls; lose both and you sink.</li>
+    <li>Once per game, a crew can fire a <b>flare</b> 🎇 for two extra taps.</li>
+    <li>Find all your boats first to win. The starting crew has 8, the other has 7.</li>
+  </ul>
+  <label class="row"><input id="phones" type="checkbox" style="min-height:0;width:20px;height:20px"> Keepers use their own phones for the chart</label>
+  <div class="row"><button id="play" class="go">Start a game</button></div>
+  <div class="row"><input id="code" maxlength="5" placeholder="Harbor code" aria-label="Harbor code" style="width:150px"><button id="join">I'm a Keeper: show chart</button></div>
+  <p id="err" role="alert"></p>
+</section>
+
+<section id="game" hidden>
+  <div class="score"><div id="t0" class="team coral"></div><div id="t1" class="team mint"></div></div>
+  <div class="panel" id="controls"></div>
+  <div id="grid"></div>
+  <p id="msg" role="status"></p>
+  <div class="row"><span id="codeLabel"></span><button id="again">New game</button></div>
+</section>
+</main>
+<script>
+const WORDS=`anchor apple arrow attic badge balloon bamboo banjo barrel basket battery beach beard bell bicycle blanket bottle branch brick bridge bubble bucket butter button cabin cactus camera candle canyon carpet castle ceiling chain cheese cherry chimney circus clock cloud coffee comet compass copper cotton crown curtain desert diamond dragon drum dust eagle echo elbow engine envelope feather fence fever flame flute forest fossil fountain garden garlic ghost giant glove goat gold guitar hammer harvest helmet honey hook hotel island ivory jacket jungle kettle key king kitchen kite knot ladder lemon letter library lightning lizard magnet map marble market mask medal melon mirror monkey moon mountain mushroom music needle nest night oven owl paint palace paper parrot pepper piano pillow pilot pirate planet pocket potato powder prison pumpkin puppet puzzle rabbit radio rainbow ribbon river robot rocket roof rope saddle sailor salt sand scarf school shadow shark shell silver skeleton sleep smoke snow soap spider spoon spring square stamp statue storm sugar summer sword table tailor teacher temple thunder ticket tiger toast tooth tower train treasure trumpet tunnel turtle umbrella valley vampire velvet village violin volcano wagon wallet water whale wheel whistle window winter wizard wolf wool zebra`.split(' ');
+const NAMES=['Coral','Mint'], ICON={0:'⛵',1:'🚤',f:'🌫️',s:'🌀'}, KIND={0:'Coral boat',1:'Mint boat',f:'fog',s:'storm'};
+const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const $=id=>document.getElementById(id);
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+let G;
+
+// The code seeds everything, so a Keeper's phone rebuilds the same chart offline.
+function rng(code){
+  let h=2166136261; for(const c of code)h=Math.imul(h^c.charCodeAt(0),16777619);
+  return()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+}
+function deal(code){
+  const r=rng(code), mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const first=r()<.5?0:1, words=mix(WORDS).slice(0,24);
+  const kinds=mix([...Array(8).fill(first),...Array(7).fill(1-first),...Array(6).fill('f'),...Array(3).fill('s')]);
+  return{code,turn:first,cells:words.map((word,i)=>({word,kind:kinds[i],open:false})),hull:[2,2],flare:[true,true],left:0,clue:'',winner:null};
+}
+function begin(code,keeper){
+  G=deal(code);G.keeper=keeper;G.phones=$('phones').checked;G.phase=keeper?'chart':G.phones?'signal':'pass';
+  $('start').hidden=true;$('game').hidden=false;
+  say(keeper?'This is the secret chart. Keep it away from your crew!':'');draw();
+}
+const say=t=>$('msg').textContent=t;
+const boats=t=>G.cells.filter(c=>c.kind===t&&!c.open).length;
+
+function draw(){
+  for(const t of[0,1]){
+    const p=$('t'+t);p.className='team '+['coral','mint'][t]+(G.turn===t&&G.winner==null?' on':'');
+    p.replaceChildren(el('b',NAMES[t]+(G.keeper&&G.turn===t?' (starts)':'')));
+    p.append(el('span',G.keeper?boats(t)+' boats':`${boats(t)} boats left · hull ${'🛟'.repeat(G.hull[t])||'sunk'}${G.flare[t]?' · 🎇':''}`));
+  }
+  const show=G.keeper||G.winner!=null||(G.phase==='signal'&&!G.phones);
+  $('grid').replaceChildren(...G.cells.map((c,i)=>{
+    const vis=c.open||show, b=el('button',null,'buoy'+(vis?' k'+c.kind:'')+(show&&c.open?' found':''));
+    if(vis){const s=el('span',ICON[c.kind]);s.setAttribute('aria-hidden','true');b.append(s);b.setAttribute('aria-label',c.word+', '+KIND[c.kind]+(c.open?', found':''))}
+    b.append(el('div',c.word));b.disabled=c.open||G.phase!=='guess';b.onclick=()=>tap(i);return b;
+  }));
+  $('codeLabel').textContent='Harbor code: '+G.code;
+  controls();
+}
+function controls(){
+  const box=$('controls'), n=NAMES[G.turn];box.replaceChildren();box.hidden=G.phase==='chart';
+  const row=el('div',null,'row');
+  if(G.phase==='pass'){
+    box.append(el('h2',`Pass the screen to the ${n} Keeper`));
+    const b=el('button','I am the Keeper, show the chart','go');b.onclick=()=>{G.phase='signal';say('');draw()};row.append(b);
+  }else if(G.phase==='signal'){
+    box.append(el('h2',`${n} Keeper: send your signal`));
+    const f=el('form',null,'row'),w=el('input'),s=el('select'),b=el('button','Send signal','go');
+    w.placeholder='One word';w.maxLength=24;w.autocomplete='off';w.setAttribute('aria-label','Signal word');s.setAttribute('aria-label','Number of buoys');
+    for(let i=1;i<=boats(G.turn);i++)s.append(el('option',i));
+    f.append(w,s,b);f.onsubmit=e=>{e.preventDefault();
+      const v=w.value.trim(),l=v.toLowerCase();
+      if(!v||/\s/.test(v))return say('The signal must be exactly one word.');
+      if(G.cells.some(c=>!c.open&&(c.word===l||c.word+'s'===l)))return say('That word is on the board. Try another.');
+      G.clue=v+' · '+s.value;G.left=+s.value;G.phase='guess';say('');draw()};
+    row.append(f);
+  }else if(G.phase==='guess'){
+    const c=el('div',G.clue);c.id='clue';box.append(c,el('p',`${n} crew: ${G.left} tap${G.left===1?'':'s'} left`));
+    const f=el('button','🎇 Fire flare (+2 taps)'),e=el('button','End turn');
+    f.disabled=!G.flare[G.turn];f.onclick=()=>{G.flare[G.turn]=false;G.left+=2;say('Flare fired! Two extra taps.');draw()};
+    e.onclick=()=>next(n+' ended their turn.');row.append(f,e);
+  }else if(G.phase==='over')box.append(el('h2',`${NAMES[G.winner]} wins the harbor! 🎉`));
+  box.append(row);
+}
+function next(text){G.turn=1-G.turn;G.phase=G.phones?'signal':'pass';say(text);draw()}
+function win(t,text){G.winner=t;G.phase='over';say(text);draw()}
+function tap(i){
+  const c=G.cells[i],me=G.turn;if(G.phase!=='guess'||c.open)return;
+  c.open=true;
+  const what=`“${c.word}” was ${c.kind==='f'?'fog':'a '+KIND[c.kind]}.`;
+  if(c.kind==='s'){
+    if(--G.hull[me]===0)return win(1-me,`${what} ${NAMES[me]} has sunk.`);
+    return next(`${what} ${NAMES[me]} lost a hull.`);
+  }
+  if(c.kind!=='f'&&!boats(c.kind))return win(c.kind,`${what} That was the last one!`);
+  if(c.kind!==me)return next(what+' Turn over.');
+  // the last tap can still be extended by an unused flare, so the crew ends the turn itself
+  if(--G.left<=0&&!G.flare[me])return next(what+' No taps left.');
+  say(what+(G.left<=0?' No taps left: fire your flare or end the turn.':' Keep going!'));draw();
+  if(G.left<=0)for(const b of $('grid').children)b.disabled=true;
+}
+$('play').onclick=()=>begin(Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>ABC[x%32]).join(''),false);
+$('join').onclick=()=>{const c=$('code').value.trim().toUpperCase();
+  if(c.length!==5||[...c].some(x=>!ABC.includes(x)))return $('err').textContent='Enter the 5-character code shown under the board.';
+  $('err').textContent='';begin(c,true)};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+$('again').onclick=()=>{if(G.winner==null&&!G.keeper&&!confirm('Leave this game?'))return;$('game').hidden=true;$('start').hidden=false};
+</script></body></html>
