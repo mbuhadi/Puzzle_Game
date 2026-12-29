@@ -331,9 +331,10 @@ for (const idea of currentIdeas()) {
     if (idea.title) p.name = idea.title;   // the original name stays in origName
     if (idea.artist) p.artist = idea.artist;
     if (idea.category) p.category = idea.category;
+    if (idea.theme) p.theme = idea.theme;
   } else {
     PUZZLES.push({ num: String(idea.num), name: idea.title || '؟؟؟', loc: '', idea: idea.idea || '', ideaOnly: true, given: '', problem: '',
-      artist: idea.artist || '', category: idea.category || '' });
+      artist: idea.artist || '', category: idea.category || '', theme: idea.theme || '' });
   }
 }
 /* Givens and problems added in the Puzzle Directory (puzzle_chunks.js): each
