@@ -62,7 +62,7 @@ input[type=color] { width: 100%; height: 28px; background: var(--bg3); border: 1
     <span class="grow"></span>
     <button id="undoBtn" onclick="undo()" title="Undo (Ctrl+Z)">↶</button>
     <button id="redoBtn" onclick="redo()" title="Redo (Ctrl+Y)">↷</button>
-    <button class="save" id="saveBtn" onclick="save()" title="Save to the website (Ctrl+S)">Save</button>
+    <button class="save" id="saveBtn" onclick="save()" title="Changes save when you close; this saves now (Ctrl+S)">Save</button>
     <button id="closeBtn" onclick="closeStudio()">Close</button>
   </div>
   <div id="main">
@@ -323,30 +323,59 @@ async function load() {
   savedJSON = JSON.stringify(doc);
   hist = []; hIdx = -1; push(); draw();
 }
-let saving = false;
+// Saves the thumbnail; resolves true once what's on screen is on the website.
+// A save asked for while one is running waits for it, then saves again if
+// something changed meanwhile.
+let saving = null;
 async function save() {
-  if (saving || !CHUNK) return;
+  if (!CHUNK) return false;
+  if (saving) { await saving; if (!dirty()) return true; }
   if (!tsGhToken()) {
-    if (!(await TeamUnlock.ask('Saving writes the thumbnail to the website (GitHub repo).'))) return;
+    if (!(await TeamUnlock.ask('Saving writes the thumbnail to the website (GitHub repo).'))) return false;
   }
-  saving = true;
+  let json = JSON.stringify(doc);
+  const snap = JSON.parse(json), was = snap.items.map(it => it.pick.src);
   flash('saving…', '#b8a06a');
+  saving = (async () => {
+    try {
+      await TH.save(CHUNK, snap);
+      // a new picture is uploaded during the save and comes back as a file path:
+      // use the path here too, so it isn't uploaded again
+      snap.items.forEach((it, i) => {
+        if (it.pick.src === was[i]) return;
+        for (const d of doc.items) if (d.pick.src === was[i]) d.pick.src = it.pick.src;
+        json = json.split(JSON.stringify(was[i])).join(JSON.stringify(it.pick.src));
+      });
+      savedJSON = json;
+      flash(`saved ${CHUNK} ✓`);
+      if (EMBED && parent !== window) parent.postMessage({ type: 'thumbSaved', id: CHUNK }, '*');
+      return true;
+    } catch (e) {
+      if (/bad credentials/i.test(e.message)) localStorage.removeItem('ghToken');
+      flash('save failed ✗ ' + e.message, '#cc7070');
+      return false;
+    }
+  })();
+  const mine = saving;
+  try { return await mine; } finally { if (saving === mine) saving = null; }
+}
+// Closing saves any changes first; only if that fails does it ask
+let closing = false;
+async function closeStudio() {
+  if (closing) return;
+  closing = true;
   try {
-    await TH.save(CHUNK, doc);
-    savedJSON = JSON.stringify(doc);
-    flash(`saved ${CHUNK} ✓`);
-    if (EMBED && parent !== window) parent.postMessage({ type: 'thumbSaved', id: CHUNK }, '*');
-  } catch (e) {
-    if (/bad credentials/i.test(e.message)) localStorage.removeItem('ghToken');
-    flash('save failed ✗ ' + e.message, '#cc7070');
-  } finally { saving = false; }
+    if (dirty() || saving) {
+      document.getElementById('closeBtn').textContent = 'Saving…';
+      const ok = await save();
+      document.getElementById('closeBtn').textContent = 'Close';
+      if (!ok && !confirm('Couldn\'t save this thumbnail. Close anyway and lose the changes?')) return;
+    }
+    if (EMBED && parent !== window) parent.postMessage({ type: 'thumbClose', id: CHUNK }, '*');
+    else location.href = 'puzzles_curated.html';
+  } finally { closing = false; }
 }
-function closeStudio() {
-  if (dirty() && !confirm('Close without saving this thumbnail?')) return;
-  if (EMBED && parent !== window) parent.postMessage({ type: 'thumbClose', id: CHUNK }, '*');
-  else location.href = 'puzzles_curated.html';
-}
-window.addEventListener('beforeunload', e => { if (!EMBED && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (!EMBED && !closing && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
 document.addEventListener('keydown', e => {
   if (document.getElementById('tsOverlay').classList.contains('open')) {
@@ -364,7 +393,7 @@ document.addEventListener('keydown', e => {
 
 // ── A picture of your own: it fills the thumbnail, in front of what's there
 // (send it To back to draw over it), and can be moved and resized like a
-// sprite. It's uploaded when you Save.
+// sprite. It's saved to the website straight away.
 async function usePicture(file) {
   if (!file || !file.type.startsWith('image/')) { flash('that isn\'t a picture', '#cc7070'); return; }
   try {
@@ -373,7 +402,7 @@ async function usePicture(file) {
     doc.items.push(it);
     sel = it; tool = 'move';
     push(); ui(); draw();
-    flash('picture added — Save to keep it');
+    save();
   } catch (e) { flash('couldn\'t read that picture', '#cc7070'); }
 }
 document.getElementById('picIn').onchange = e => { usePicture(e.target.files[0]); e.target.value = ''; };
