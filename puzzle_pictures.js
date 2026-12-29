@@ -2,6 +2,13 @@
    the Directory (via the GitHub API), so don't hand-edit it. Maps a chunk id
    (p11g1…) to its pictures, in order; the image files are in puzzle_images/. */
 const PUZZLE_PICTURES = {
+ "p10p1-inspo-content": [
+  {
+   "src": "puzzle_images/p10p1-inspo-content-17985330116820.webp",
+   "w": 1600,
+   "h": 1278
+  }
+ ],
  "p11g1-inspo-content": [
   {
    "src": "puzzle_images/p11g1-inspo-content-17980373629690.webp",
