@@ -4,5 +4,6 @@
    these out so the artist doesn't work on them. */
 const DESIGNER_MINE = {
  "p10g1": true,
- "p12g1": true
+ "p12g1": true,
+ "p14p1": true
 };
