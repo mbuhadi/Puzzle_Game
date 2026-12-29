@@ -32,6 +32,13 @@
   .card .icon { font-size: 48px; }
   .card .label { font-size: 18px; color: #c8a84b; letter-spacing: 1px; text-align: center; }
   .card .sub   { font-size: 12px; color: #6e695f; font-family: sans-serif; text-align: center; line-height: 1.6; }
+  .unlock { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; font-family: sans-serif; font-size: 13px; }
+  .unlock input { background: #12110f; border: 1px solid #2e2a1e; color: #e8dfc8; border-radius: 6px; padding: 8px 10px; width: 220px; font-size: 13px; }
+  .unlock input:focus { outline: none; border-color: #c8a84b; }
+  .unlock button { background: #c8a84b; color: #14120e; border: 0; border-radius: 4px; padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .unlock button.plain { background: transparent; color: #6e695f; border: 1px solid #2e2a1e; }
+  .unlock .state { color: #6e695f; min-width: 0; }
+  .unlock .state.ok { color: #6fbf7f; } .unlock .state.bad { color: #d87a6a; }
 </style>
 </head>
 <body>
@@ -71,5 +78,44 @@
       <div class="sub">Build puzzle screens by placing tiles and sprites from the tilesets.</div>
     </a>
   </div>
+  <!-- one-time setup for saving on this computer: the team password unlocks the
+       token kept in team_token.js (team_unlock.js) for every studio -->
+  <div class="unlock">
+    <span>🔑 Saving on this computer:</span>
+    <input id="pw" type="password" placeholder="Team password" autocomplete="current-password">
+    <button id="pwGo">Unlock</button>
+    <button id="pwOff" class="plain" hidden>Forget</button>
+    <span id="pwState" class="state"></span>
+  </div>
+  <script src="team_unlock.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const tok = () => { try { return localStorage.getItem('ghToken') || ''; } catch (e) { return ''; } };
+    function state(kind, text) { $('pwState').className = 'state ' + kind; $('pwState').textContent = text; }
+    // shows whether this browser can save, and checks the saved token still works
+    async function show() {
+      $('pwOff').hidden = !tok();
+      if (!tok()) return state('', 'locked — type the team password once');
+      state('', 'checking…');
+      try {
+        const r = await fetch('https://api.github.com/repos/mbuhadi/Puzzle_Game', { headers: { Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + tok() }, cache: 'no-store' });
+        if (r.status === 401) return state('bad', 'expired — type the team password again');
+        if (!r.ok) return state('bad', 'couldn’t check (' + r.status + ')');
+        const j = await r.json();
+        state(j.permissions && j.permissions.push === false ? 'bad' : 'ok',
+              j.permissions && j.permissions.push === false ? 'read-only token' : 'unlocked ✓ — every studio can save');
+      } catch (e) { state('bad', 'couldn’t reach GitHub'); }
+    }
+    $('pwGo').onclick = async () => {
+      const t = $('pw').value.trim();
+      if (!t) return state('bad', 'type the team password first');
+      state('', 'unlocking…');
+      try { const use = await TeamUnlock.resolve(t); TeamUnlock.keep(use, use !== t); $('pw').value = ''; show(); }
+      catch (e) { state('bad', e.message); }
+    };
+    $('pw').addEventListener('keydown', e => { if (e.key === 'Enter') $('pwGo').click(); });
+    $('pwOff').onclick = () => { try { localStorage.removeItem('ghToken'); localStorage.removeItem('ghTokenFromTeam'); } catch (e) {} show(); };
+    show();
+  </script>
 </body>
 </html>

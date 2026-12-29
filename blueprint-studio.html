@@ -433,6 +433,7 @@ body.playing .ul-icon:active { transform: scale(.9); }
   </div>
 </div>
 
+<script src="team_unlock.js"></script>
 <script>
 // Real visible viewport height → --vvh, plus the 1px scroll nudge that makes
 // mobile browsers collapse their address bar (see the CSS at the top).
@@ -3669,15 +3670,18 @@ function renderAuth() {
   if (ghToken()) {
     el.innerHTML = `<div class="row"><span class="hint" style="color:#4a9a60">GitHub token connected ✓ — saving enabled</span><button style="flex:0 0 auto" onclick="forgetToken()">Disconnect</button></div>`;
   } else {
-    el.innerHTML = `<div class="hint" style="margin-bottom:5px">Loading needs no setup. To <b style="color:var(--text)">save</b> from this browser, paste a GitHub token once (the same one Map Studio uses):<br>
+    el.innerHTML = `<div class="hint" style="margin-bottom:5px">Loading needs no setup. To <b style="color:var(--text)">save</b> from this browser, type the <b style="color:var(--text)">team password</b> once — or paste a GitHub token (the same one Map Studio uses):<br>
       GitHub → Settings → Developer settings → Fine-grained tokens. Repository access: <b style="color:var(--text)">only ${GH.owner}/${GH.repo}</b> · Permissions: <b style="color:var(--text)">Contents — Read and write</b>. Stored in this browser only.</div>
-      <div class="row"><input id="mpToken" type="password" placeholder="github_pat_…" autocomplete="off"><button style="flex:0 0 auto" onclick="connectToken()">Connect</button></div>`;
+      <div class="row"><input id="mpToken" type="password" placeholder="Team password, or github_pat_…" autocomplete="off"><button style="flex:0 0 auto" onclick="connectToken()">Connect</button></div>`;
   }
 }
 async function connectToken() {
   const t = document.getElementById('mpToken').value.trim();
-  if (!t) { mpStatus('Paste a token first.'); return; }
-  localStorage.setItem('ghToken', t);
+  if (!t) { mpStatus('Type the team password or paste a token first.'); return; }
+  // the team password unlocks the token kept in team_token.js (team_unlock.js)
+  let use;
+  try { use = await TeamUnlock.resolve(t); } catch (e) { mpStatus(e.message); return; }
+  TeamUnlock.keep(use, use !== t);
   mpStatus('Checking token…', true);
   try {
     const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, { headers: ghHeaders() });

@@ -542,6 +542,7 @@
     </div>
   </div>
 
+<script src="team_unlock.js"></script>
 <script src="puzzles_studio.js"></script>
 <script src="puzzle_ideas.js"></script>
 <script src="puzzle_chunks.js"></script>
@@ -2198,7 +2199,7 @@ const ghToken=()=>{ try{ return localStorage.getItem('ghToken')||''; }catch(e){ 
 const ghHeaders=()=>({ Accept:'application/vnd.github+json', ...(ghToken()?{Authorization:'Bearer '+ghToken()}:{}) });
 // A refused token (expired, cancelled or mistyped) is forgotten, so the next save asks for a fresh one
 async function ghFail(r){
-  if(r.status===401){ try{ localStorage.removeItem('ghToken'); }catch(e){} return new Error('GitHub refused your token (it may have expired) — try again and paste a fresh one'); }
+  if(r.status===401){ try{ localStorage.removeItem('ghToken'); }catch(e){} return new Error('GitHub refused your token (it may have expired) — try again and type the team password (or paste a fresh token)'); }
   try{ return new Error((await r.json()).message||r.statusText); }catch(e){ return new Error(r.statusText||'HTTP '+r.status); }
 }
 // The current list straight from the repo (the site can lag a minute behind a save)
@@ -2257,9 +2258,7 @@ async function saveIdea(del){
   if(!del&&!idea&&!built){ msg.textContent='Write the puzzle idea first.'; return; }
   if(del&&!confirm(`Delete puzzle ${ideaEditing.num} and its idea?`)) return;
   if(!ghToken()){
-    const t=(prompt('Saving writes the puzzle to the website (GitHub repo).\nPaste your GitHub token — the same one Map Studio → My Maps uses:')||'').trim();
-    if(!t) return;
-    try{ localStorage.setItem('ghToken',t); }catch(e){}
+    if(!(await TeamUnlock.ask('Saving writes the puzzle to the website (GitHub repo).'))) return;
   }
   const btns=[...document.querySelectorAll('#ideaForm button')];
   btns.forEach(b=>b.disabled=true); msg.textContent='Saving…';
@@ -2352,12 +2351,9 @@ function picStatus(msg,ms){
   el.textContent=msg; el.style.display=msg?'block':'none';
   clearTimeout(picStatus._t); if(ms) picStatus._t=setTimeout(()=>{ el.style.display='none'; },ms);
 }
-function needToken(){
+async function needToken(){
   if(ghToken()) return true;
-  const t=(prompt('Saving writes to the website (GitHub repo).\nPaste your GitHub token — the same one Map Studio → My Maps uses:')||'').trim();
-  if(!t) return false;
-  try{ localStorage.setItem('ghToken',t); }catch(e){}
-  return true;
+  return TeamUnlock.ask('Saving writes to the website (GitHub repo).');
 }
 async function readPicturesFile(){
   const r=await fetch(repoApi(PICS_FILE)+'?ref=main',{headers:ghHeaders(),cache:'no-store'});
@@ -2397,7 +2393,7 @@ let picBusy=false;
 async function uploadPictures(id,files){
   if(picBusy) return picStatus('Still saving the last change…',2500);
   if(!files.length) return picStatus('Only pictures can be dropped here.',3000);
-  if(!needToken()) return;
+  if(!(await needToken())) return;
   picBusy=true;
   try{
     const added=[];
@@ -2426,7 +2422,7 @@ async function useThumbPicture(btn,file){
   if(picBusy) return picStatus('Still saving the last change…',2500);
   const had=TH.get(id)?.data;
   if(had&&had.items.length&&!confirm(`Replace ${id}'s thumbnail with this picture?`)) return;
-  if(!needToken()) return;
+  if(!(await needToken())) return;
   picBusy=true; picStatus(`Saving ${id}'s thumbnail…`);
   try{
     await TH.save(id,{bg:had?.bg||'#2a2620',items:[await TH.pictureItem(file)]});
@@ -2439,7 +2435,7 @@ async function useThumbPicture(btn,file){
   }finally{ picBusy=false; }
 }
 async function movePicture(id,k,d){
-  if(picBusy||!needToken()) return;
+  if(picBusy||!(await needToken())) return;
   picBusy=true; picStatus('Saving…');
   try{
     await changePictures(`Reorder pictures in ${id}`,map=>{ const a=map[id]||[]; if(a[k]&&a[k+d]) [a[k],a[k+d]]=[a[k+d],a[k]]; });
@@ -2448,7 +2444,7 @@ async function movePicture(id,k,d){
 }
 async function removePicture(id,k){
   const pic=(currentPictures()[id]||[])[k];
-  if(!pic||picBusy||!confirm('Remove this picture from '+id+'?')||!needToken()) return;
+  if(!pic||picBusy||!confirm('Remove this picture from '+id+'?')||!(await needToken())) return;
   picBusy=true; picStatus('Removing…');
   try{
     await changePictures(`Remove a picture from ${id}`,map=>{ map[id]=(map[id]||[]).filter(p=>p.src!==pic.src); });
@@ -2531,7 +2527,7 @@ async function changeChunks(message,change){
 let chunkBusy=false;
 async function chunkTask(working,done,task){
   if(chunkBusy) return picStatus('Still saving the last change…',2500);
-  if(!needToken()) return;
+  if(!(await needToken())) return;
   chunkBusy=true; picStatus(working);
   document.querySelectorAll('.add-chunk').forEach(b=>b.disabled=true);
   try{ await task(); picStatus(done,4000); setTimeout(()=>location.reload(),600); }
@@ -2596,7 +2592,7 @@ function mineButton(id){
   setMineLook(b,!!mineMap()[id]);
   b.onclick=async e=>{
     e.stopPropagation();
-    if(b.disabled||!needToken()) return;
+    if(b.disabled||!(await needToken())) return;
     const on=!b.classList.contains('on');
     setMineLook(b,on); b.disabled=true;
     try{
@@ -2646,7 +2642,7 @@ if(!CHUNK_PARAM){
     e.preventDefault();
     const tok=document.getElementById('tpToken').value.trim(), pass=document.getElementById('tpPass').value.trim();
     if(!tok||!pass) return msg.textContent='Fill in the token and the password.';
-    if(!needToken()) return;
+    if(!(await needToken())) return;
     const btn=document.getElementById('tpSave'); btn.disabled=true;
     try{
       msg.textContent='Checking the token…';
@@ -2709,7 +2705,7 @@ async function deleteRepoFile(path,message){
   if(r.ok) await fetch(repoApi(path),{method:'DELETE',headers:ghHeaders(),body:JSON.stringify({message,branch:'main',sha:(await r.json()).sha})});
 }
 async function chooseContent(id,u){
-  if(picBusy||!needToken()) return;
+  if(picBusy||!(await needToken())) return;
   picBusy=true; picStatus(`Using the artist's art for ${id}…`);
   try{
     const before=(currentPictures()[id]||[]).filter(x=>!isArtistFile(x.src));
@@ -2720,7 +2716,7 @@ async function chooseContent(id,u){
   }catch(e){ picStatus('Couldn\'t save: '+e.message,6000); }finally{ picBusy=false; }
 }
 async function chooseThumb(id,u){
-  if(picBusy||!needToken()) return;
+  if(picBusy||!(await needToken())) return;
   picBusy=true; picStatus(`Using the artist's thumbnail for ${id}…`);
   try{
     // the picture fills the thumbnail (cropped to fit, like a cover photo)
@@ -2760,7 +2756,7 @@ function editBrief(id,zone){
   const [save,cancel]=box.querySelectorAll('button');
   cancel.onclick=()=>box.replaceWith(shown);
   save.onclick=async()=>{
-    if(picBusy||!needToken()) return;
+    if(picBusy||!(await needToken())) return;
     picBusy=true; picStatus('Saving…'); save.disabled=true;
     try{ await saveBrief(id,ta.value.trim()); picStatus('Saved ✓',2500); select(currentPuzzleIndex); }
     catch(e){ picStatus('Couldn\'t save: '+e.message,6000); save.disabled=false; }

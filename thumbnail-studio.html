@@ -114,6 +114,7 @@ input[type=color] { width: 100%; height: 28px; background: var(--bg3); border: 1
     <div id="stage"><canvas id="cv"></canvas></div>
   </div>
 </div>
+<script src="team_unlock.js"></script>
 <script src="assets/anim_manifest.js"></script>
 <script src="assets/tileset_picker.js"></script>
 <script src="thumb_runtime.js"></script>
@@ -326,9 +327,7 @@ let saving = false;
 async function save() {
   if (saving || !CHUNK) return;
   if (!tsGhToken()) {
-    const t = (prompt('Saving writes the thumbnail to the website (GitHub repo).\nPaste your GitHub token — the same one the studios use:') || '').trim();
-    if (!t) return;
-    localStorage.setItem('ghToken', t);
+    if (!(await TeamUnlock.ask('Saving writes the thumbnail to the website (GitHub repo).'))) return;
   }
   saving = true;
   flash('saving…', '#b8a06a');

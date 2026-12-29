@@ -227,6 +227,7 @@ button:disabled:hover { border-color: var(--border); color: var(--text); }
 
 </div>
 
+<script src="team_unlock.js"></script>
 <script src="puzzles_studio.js"></script>
 <script src="puzzle_ideas.js"></script>
 <script src="puzzle_chunks.js"></script>
@@ -719,10 +720,7 @@ let saving = false;
 async function savePuzzle() {
   if (saving) return;
   if (!tsGhToken()) {
-    const t = (prompt('Saving writes the puzzle to the website (GitHub repo).\n' +
-      'Paste your GitHub token — the same one Map Studio → My Maps uses:') || '').trim();
-    if (!t) return;
-    localStorage.setItem('ghToken', t);
+    if (!(await TeamUnlock.ask('Saving writes the puzzle to the website (GitHub repo).'))) return;
   }
   saving = true;
   document.getElementById('saveBtn').disabled = true;

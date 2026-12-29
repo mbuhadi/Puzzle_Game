@@ -485,6 +485,7 @@ select:focus { outline: none; border-color: var(--gold-dim); }
 
 </div><!-- /app -->
 
+<script src="team_unlock.js"></script>
 <script src="assets/anim_manifest.js"></script>
 <script src="assets/tileset_picker.js"></script>
 <script src="assets/custom_tiles.js"></script>
@@ -1898,7 +1899,7 @@ function renderCloudAuth() {
          The token is stored in this browser only.
        </div>
        <div class="mp-row">
-         <input id="mpToken" type="password" placeholder="github_pat_…" autocomplete="off">
+         <input id="mpToken" type="password" placeholder="Team password, or github_pat_…" autocomplete="off">
          <button onclick="mpConnect()">Connect</button>
        </div>`;
   }
@@ -1913,8 +1914,11 @@ const TOKEN_FIX_HINT =
 
 async function mpConnect() {
   const t = document.getElementById('mpToken').value.trim();
-  if (!t) { mpStatus('Paste a token first.'); return; }
-  localStorage.setItem('ghToken', t);
+  if (!t) { mpStatus('Type the team password or paste a token first.'); return; }
+  // the team password unlocks the token kept in team_token.js (team_unlock.js)
+  let use;
+  try { use = await TeamUnlock.resolve(t); } catch (e) { mpStatus(e.message); return; }
+  TeamUnlock.keep(use, use !== t);
   mpStatus('Checking token…', true);
   try {
     const r = await fetch(`https://api.github.com/repos/${GH.owner}/${GH.repo}`, { headers: ghHeaders() });
