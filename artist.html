@@ -64,6 +64,7 @@
   .pkick{font-size:12px; letter-spacing:1.6px; text-transform:uppercase; color:var(--teal); font-weight:600;}
   .ptitle{font:650 36px/1.2 var(--head); margin:0;}
   .no-theme{opacity:.45; font-style:italic;}
+  .theme-k{font-weight:500; opacity:.55; margin-right:.25em;}
   .title-row{display:flex; align-items:center; gap:18px; flex-wrap:wrap; margin:2px 0 18px;}
   /* Ready for review: a blocky switch — grey "Not ready yet", glowing green when on */
   .review{display:inline-flex; align-items:center; gap:10px; padding:10px 16px; border-radius:6px; cursor:pointer; user-select:none;
@@ -393,6 +394,13 @@ function reviewSwitch(p) {
 
 // ── Page ──
 const ready = () => PUZZLES.filter(p => p.category === 'artist');
+// "Theme: …" where the puzzle's title used to be (the theme is set in the Puzzle Directory)
+function themeLine(tag, cls, p) {
+  const e = el(tag, cls);
+  const v = el('span', 'theme-v' + (p.theme ? '' : ' no-theme'), p.theme || 'not set yet'); v.dir = 'auto';
+  e.append(el('span', 'theme-k', 'Theme: '), v);
+  return e;
+}
 const chunksOf = p => PUZZLE_CHUNKS.filter(c => c.puzzle === +p.num).map(c => c.id);
 let current = null;
 function renderList() {
@@ -404,7 +412,7 @@ function renderList() {
     const theirs = ids.filter(id => mine()[id]).length;
     const b = el('button', 'pcard' + (current === p.num ? ' on' : '')); b.type = 'button';
     b.append(el('span', 'n', p.num));
-    const t = el('span', 't'); const ti = el('div', 'title' + (p.theme ? '' : ' no-theme'), p.theme || 'No theme yet'); ti.dir = 'auto';
+    const t = el('span', 't'); const ti = themeLine('div', 'title', p);
     t.append(ti, el('div', 'meta', `${ids.length} item${ids.length === 1 ? '' : 's'} · ${withArt} with art` + (theirs ? ` · ${theirs} not for you` : '')));
     b.append(t);
     b.onclick = () => { location.hash = '#' + p.num; };
@@ -447,7 +455,7 @@ function render() {
   }
   v.append(el('div', 'pkick', 'Puzzle ' + p.num));
   const titleRow = el('div', 'title-row');
-  const h = el('h1', 'ptitle' + (p.theme ? '' : ' no-theme'), p.theme || 'No theme yet'); h.dir = 'auto';
+  const h = themeLine('h1', 'ptitle', p);
   titleRow.append(h, reviewSwitch(p)); v.appendChild(titleRow);
   // each given / problem
   const ids = chunksOf(p);
