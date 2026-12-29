@@ -3,5 +3,6 @@
    hand-edit it. Maps a chunk id (p11g2…) to true; Artist Studio crosses
    these out so the artist doesn't work on them. */
 const DESIGNER_MINE = {
- "p10g1": true
+ "p10g1": true,
+ "p12g1": true
 };
