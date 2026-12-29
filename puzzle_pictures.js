@@ -132,5 +132,12 @@ const PUZZLE_PICTURES = {
    "w": 1600,
    "h": 1067
   }
+ ],
+ "p16g1-inspo-content": [
+  {
+   "src": "puzzle_images/p16g1-inspo-content-17985419360270.webp",
+   "w": 1200,
+   "h": 900
+  }
  ]
 };
