@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Card Table</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <canvas id="scene" aria-label="A table with puzzle cards and given cards"></canvas>
+  <header>
+    <a id="home" href="../index.html">← Home</a>
+    <div id="progress" aria-label="Puzzles solved"></div>
+    <div class="right">
+      <span id="fps">– FPS</span>
+      <button id="reset" type="button">Reset</button>
+    </div>
+  </header>
+  <p id="message" role="status"></p>
+  <div id="turn" hidden>
+    <button type="button" data-turn="-1" aria-label="Turn left">⟲</button>
+    <button type="button" data-turn="1" aria-label="Turn right">⟳</button>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
