@@ -3,7 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import './style.css';
 import { puzzles as puzzleDefs, givens as givenDefs } from './cards.js';
 import { cardBack, cardFront, wood, check, glow, setSharpness } from './faces.js';
-import { mat, brass, mesh, cyl, box, makeModel } from './models.js';
+import { mat, mesh, box, candle, makeModel } from './models.js';
 import { makePuzzle } from './puzzles.js';
 import { tween, wait, clearTweens, runTweens, ease, mix } from './tween.js';
 
@@ -44,12 +44,9 @@ mark.rotation.x = -Math.PI / 2; mark.castShadow = false;
 
 const flames = [-6, 6].map(x => {
   const z = -3.9;
-  mesh(cyl(0.5, 0.6, 0.12), brass(), x, 0.06, z, scene);
-  mesh(cyl(0.24, 0.26, 1.1), mat('#f1dfb8', 0.6, 0, { emissive: '#d98a3a', emissiveIntensity: 0.25 }), x, 0.65, z, scene);
-  const f = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), new THREE.MeshBasicMaterial({ color: '#ffc558', toneMapped: false }));
-  f.position.set(x, 1.4, z); f.scale.y = 2;
+  const { group, flame: f } = candle(); group.position.set(x, 0, z);
   const light = new THREE.PointLight('#ff9a3c', 14, 14, 2); light.position.set(x * 0.95, 2, z + 0.2);
-  scene.add(f, light);
+  scene.add(group, light);
   return { f, light };
 });
 

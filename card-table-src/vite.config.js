@@ -10,9 +10,12 @@ export default defineConfig({
     emptyOutDir: false, // never delete anything in the repo
     chunkSizeWarningLimit: 900,
     rollupOptions: {
+      // the game itself, and the asset close-ups used by puzzle-test.html
+      input: { game: 'index.html', inspect: 'src/inspect.js' },
+      preserveEntrySignatures: 'strict',
       output: {
-        entryFileNames: 'game.js',
-        chunkFileNames: 'game-[name].js',
+        entryFileNames: '[name].js',
+        chunkFileNames: 'shared.js',
         assetFileNames: 'game[extname]',
       },
     },

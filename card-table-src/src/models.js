@@ -58,4 +58,13 @@ const makers = {
   },
 };
 
+export function candle() {
+  const group = new THREE.Group();
+  mesh(cyl(0.5, 0.6, 0.12), brass(), 0, 0.06, 0, group);
+  mesh(cyl(0.24, 0.26, 1.1), mat('#f1dfb8', 0.6, 0, { emissive: '#d98a3a', emissiveIntensity: 0.25 }), 0, 0.65, 0, group);
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 12), new THREE.MeshBasicMaterial({ color: '#ffc558', toneMapped: false }));
+  flame.position.y = 1.4; flame.scale.y = 2; group.add(flame);
+  return { group, flame };
+}
+
 export const makeModel = def => makers[def.model](def);

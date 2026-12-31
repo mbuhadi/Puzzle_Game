@@ -3,6 +3,7 @@
 //   clear    radius that must stay free of loose givens
 //   zone     where a given can be dropped: { mesh, hover() -> pose }
 //   place    what happens when a given is dropped there
+//   parts    its objects by name, for the asset close-ups
 //   update   runs every frame while the puzzle is up;  reset  back to the start
 import * as THREE from 'three';
 import { mat, brass, mesh, cyl, box, weightBlock } from './models.js';
@@ -51,7 +52,7 @@ function chest(def, ctx) {
   const target = mesh(box(2.7, 2.2, 2), hidden(), 0, 1, 0.15, group);
   target.castShadow = target.receiveShadow = false;
   const p = {
-    group, clear: 1.95,
+    group, clear: 1.95, parts: { chest: [box3] },
     zone: { mesh: target, hover: () => ({ pos: V(0, 0.76, 1.55), ry: 0, rz: Math.PI / 2 }) },
     async place(item) {
       const g = item.group;
@@ -80,17 +81,19 @@ function beam(def, ctx) {
   const from = { x: -1.9, z: 0.6 }, stand = { x: 1.2, z: 0.6 }, goal = { x: def.crystal[0], z: def.crystal[1] };
 
   // lantern
+  const first = group.children.length;
   mesh(cyl(0.3, 0.38, 0.55), mat('#4a2c18', 0.7), from.x, 0.35, from.z, group);
   mesh(box(0.55, 0.55, 0.55), gold, from.x, Y, from.z, group);
   mesh(cyl(0.05, 0.4, 0.3, 4), gold, from.x, Y + 0.42, from.z, group).rotation.y = Math.PI / 4;
   const lens = mesh(cyl(0.2, 0.2, 0.06, 28), new THREE.MeshBasicMaterial({ color: '#ffe9a8' }), from.x + 0.29, Y, from.z, group);
   lens.rotation.z = Math.PI / 2;
+  const lantern = group.children.slice(first);
   // stand for the mirror
   mesh(cyl(0.48, 0.54, 0.08), gold, stand.x, 0.1, stand.z, group);
   const spot = mesh(new THREE.RingGeometry(0.56, 0.64, 48), new THREE.MeshBasicMaterial({ color: '#ffd676', transparent: true }), stand.x, 0.1, stand.z, group);
   spot.rotation.x = -Math.PI / 2; spot.castShadow = false;
   // crystal
-  mesh(cyl(0.2, 0.34, 0.5), mat('#6d6258', 0.9), goal.x, 0.3, goal.z, group);
+  const foot = mesh(cyl(0.2, 0.34, 0.5), mat('#6d6258', 0.9), goal.x, 0.3, goal.z, group);
   const stone = mat('#7fb8d8', 0.15, 0.1, { emissive: '#ffb13b', emissiveIntensity: 0, flatShading: true });
   const crystal = mesh(new THREE.OctahedronGeometry(0.33), stone, goal.x, Y, goal.z, group);
   crystal.scale.y = 1.35;
@@ -140,7 +143,7 @@ function beam(def, ctx) {
   target.castShadow = target.receiveShadow = false;
   let charge = 0, still = 0, lastYaw = null, time = 0;
   const p = {
-    group, clear: R + 0.35, onStand: null,
+    group, clear: R + 0.35, parts: { lantern, crystal: [foot, crystal] }, onStand: null,
     // loose things may not sit in here, but a mirror is welcome to try
     allows: item => !!item.model.reflects,
     refuse: item => `Light goes nowhere with the ${item.def.title}.`,
@@ -211,7 +214,7 @@ function beam(def, ctx) {
 
 // ── A scale where both sides must weigh the same ──────────────────────────
 function scale(def, ctx) {
-  const group = base(2.0), gold = brass(), ARM = 1.35, DROP = 1.2, TOP = 2.15;
+  const group = base(2.0), first = group.children.length, gold = brass(), ARM = 1.35, DROP = 1.2, TOP = 2.15;
   mesh(cyl(0.42, 0.6, 0.16), gold, 0, 0.15, 0, group);
   mesh(cyl(0.07, 0.1, TOP, 20), gold, 0, TOP / 2 + 0.1, 0, group);
   const jewel = mesh(new THREE.OctahedronGeometry(0.17), mat('#ffb02e', 0.2, 0.1, { emissive: '#ff8a00', emissiveIntensity: 0.15, flatShading: true }), 0, TOP + 0.38, 0, group);
@@ -235,10 +238,11 @@ function scale(def, ctx) {
   const left = def.leftSide.reduce((a, b) => a + b, 0);
   const lean = right => THREE.MathUtils.clamp((left - right) * 0.17, -0.33, 0.33);
   let right = 0, angle = lean(0), speed = 0;
+  const whole = group.children.slice(first);
   const target = mesh(box(4.2, 3, 1.8), hidden(), 0, 1.4, 0, group);
   target.castShadow = target.receiveShadow = false;
   const p = {
-    group, clear: 2.2,
+    group, clear: 2.2, parts: { scale: whole },
     zone: { mesh: target, hover: () => ({ pos: V(Math.cos(angle) * ARM, TOP + Math.sin(angle) * ARM - DROP + 0.45, 0), ry: 0, rz: 0 }) },
     async place(item) {
       const g = item.group, fit = item.model.reflects ? 0.6 : 0.85;

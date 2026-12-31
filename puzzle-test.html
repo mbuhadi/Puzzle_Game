@@ -15,6 +15,38 @@
   .back:hover { text-decoration: underline; }
   h1 { font-size: 36px; color: #c8a84b; letter-spacing: 3px; text-align: center; margin-top: 28px; }
   .intro { font: 14px/1.6 sans-serif; color: #a39b89; text-align: center; margin: 10px 0 44px; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 40px; align-items: start; max-width: 1240px; margin: 0 auto; }
+  .assets { background: #12110f; border: 1px solid #2e2a1e; border-radius: 14px; padding: 18px 16px; }
+  .assets h2 { font-size: 18px; font-weight: 400; color: #c8a84b; letter-spacing: 1px; }
+  .assets h3 { font: 13px sans-serif; color: #a39b89; margin: 4px 0 10px; }
+  .assets ul { list-style: none; }
+  .assets li { border-top: 1px solid #211e16; }
+  .assets button {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 5px 6px; text-align: left; cursor: pointer;
+    font: 14px/1.35 sans-serif; color: inherit; background: none; border: 0; border-radius: 8px;
+  }
+  .assets button:hover, .assets button:focus-visible { background: #242016; outline: none; }
+  .assets button img { width: 52px; height: 52px; flex: none; }
+  .assets small { display: block; font-size: 12px; color: #a39b89; }
+  #closeup {
+    margin: auto; width: min(720px, 94vw); height: min(720px, 88vh); border: 0; background: none; color: #e8dfc8;
+    overflow: hidden; text-align: center;
+  }
+  #closeup[open] { display: flex; flex-direction: column; }
+  #closeup::backdrop { background: rgba(10, 8, 5, .86); }
+  #closeup .stage { position: relative; flex: 1; min-height: 0; }
+  #closeup canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; outline: none; }
+  #closeup canvas:active { cursor: grabbing; }
+  #closeup [hidden] { display: none; }
+  #closeup .stage img { position: absolute; inset: 0; margin: auto; width: 256px; max-width: 70%; }
+  #closeup h2 { font-size: 24px; font-weight: 400; color: #c8a84b; letter-spacing: 1px; }
+  #closeup p { font: 14px/1.6 sans-serif; color: #b3aa96; }
+  #closeup .close {
+    position: absolute; top: 8px; right: 8px; z-index: 1; width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    font: 20px/1 sans-serif; color: #e8dfc8; background: #1a1814; border: 1px solid #6e5a2e;
+  }
+  #closeup .close:hover, #closeup .close:focus-visible { border-color: #c8a84b; outline: none; }
+  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } .assets { order: 2; } }
   .puzzles { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
   .puzzle {
     width: min(340px, 100%); background: #12110f; border: 1px solid #2e2a1e; border-radius: 14px;
@@ -30,7 +62,17 @@
   <a class="back" href="index.html">← Home</a>
   <h1>Puzzle Test Page</h1>
   <p class="intro">Pick a puzzle to play.</p>
-  <div class="puzzles" id="puzzles"></div>
+  <div class="layout">
+    <aside class="assets"><h2>Assets</h2><div id="assets"></div></aside>
+    <div class="puzzles" id="puzzles"></div>
+  </div>
+  <dialog id="closeup" aria-labelledby="closeName">
+    <button class="close" type="button" aria-label="Close">✕</button>
+    <div class="stage"><img id="closePic" alt=""><canvas id="closeCanvas"></canvas></div>
+    <h2 id="closeName"></h2>
+    <p id="closeUse"></p>
+    <p id="closeHelp"></p>
+  </dialog>
   <script>
     // Every puzzle on this page. To add one, copy a block and change it.
     const PUZZLES = [
@@ -39,15 +81,65 @@
         about: 'Flip the cards, find useful things, and solve 3 small puzzles.',
         link: 'card-table/',
         picture: 'card-table/preview.jpg',
+        // the 3D objects it uses: [name, what it is for, picture]. The picture's file
+        // name is also the object's name in card-table-src/src/inspect.js
+        assets: [
+          ['Locked Chest', 'Puzzle', 'card-table/assets/chest.png'],
+          ['Scale', 'Puzzle', 'card-table/assets/scale.png'],
+          ['Lantern', 'Puzzle, makes the light', 'card-table/assets/lantern.png'],
+          ['Crystal', 'Puzzle, the light’s target', 'card-table/assets/crystal.png'],
+          ['Brass Key', 'Given', 'card-table/assets/key.png'],
+          ['Hand Mirror', 'Given', 'card-table/assets/mirror.png'],
+          ['Bronze Weight', 'Given', 'card-table/assets/weight3.png'],
+          ['Iron Weight', 'Given, the decoy', 'card-table/assets/weight4.png'],
+          ['Puzzle Card', 'Table', 'card-table/assets/puzzle-card.png'],
+          ['Given Card', 'Table', 'card-table/assets/given-card.png'],
+          ['Candle', 'Table', 'card-table/assets/candle.png'],
+        ],
       },
     ];
+    const make = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
+    const picture = src => { const i = make('img'); i.src = src; i.alt = ''; return i; };
     for (const p of PUZZLES) {
-      const a = document.createElement('a'); a.className = 'puzzle'; a.href = p.link;
-      const img = document.createElement('img'); img.src = p.picture; img.alt = '';
-      const h = document.createElement('h2'); h.textContent = p.title;
-      const t = document.createElement('p'); t.textContent = p.about;
-      a.append(img, h, t); document.getElementById('puzzles').append(a);
+      const a = make('a'); a.className = 'puzzle'; a.href = p.link;
+      a.append(picture(p.picture), make('h2', p.title), make('p', p.about));
+      document.getElementById('puzzles').append(a);
+      const list = make('ul');
+      for (const [name, use, src] of p.assets || []) {
+        const li = make('li'), words = make('span', name), b = make('button');
+        b.type = 'button'; b.onclick = () => inspect(name, use, src);
+        words.append(make('small', use)); b.append(picture(src), words); li.append(b); list.append(li);
+      }
+      if (list.children.length) document.getElementById('assets').append(make('h3', p.title), list);
     }
+
+    // ── Close-up: click an asset to look at the real 3D object ──
+    const $ = id => document.getElementById(id), box = $('closeup');
+    let stop = null, turn = 0;
+    async function inspect(name, use, src) {
+      const mine = ++turn;
+      $('closeName').textContent = name; $('closeUse').textContent = use;
+      $('closePic').src = src; $('closePic').hidden = false; $('closeCanvas').style.visibility = 'hidden'; // picture until the 3D is ready
+      $('closeHelp').textContent = 'Loading…';
+      box.showModal();
+      try {
+        const { show } = await import('./card-table/inspect.js');
+        if (mine !== turn) return; // closed or changed while loading
+        stop = show(src.split('/').pop().replace('.png', ''), $('closeCanvas'));
+        $('closePic').hidden = true; $('closeCanvas').style.visibility = '';
+        $('closeHelp').textContent = 'Drag to turn it. Scroll or pinch to zoom.';
+      } catch (e) {
+        console.warn(e);
+        if (mine === turn) $('closeHelp').textContent = 'The 3D view couldn’t open here, so this is a picture.';
+      }
+    }
+    box.addEventListener('close', () => { turn++; stop?.(); stop = null; });
+    box.querySelector('.close').onclick = () => box.close();
+    // a click on the dark part closes it, but a drag that ends there doesn't
+    let downOutside = false;
+    const outside = e => { const r = box.getBoundingClientRect(); return e.target === box && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom); };
+    box.addEventListener('pointerdown', e => { downOutside = outside(e); });
+    box.addEventListener('click', e => { if (downOutside && outside(e)) box.close(); });
   </script>
 </body>
 </html>
