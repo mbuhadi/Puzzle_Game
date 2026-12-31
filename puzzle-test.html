@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Puzzle Test Page</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: radial-gradient(circle at 50% -10%, #2a2418, #14120e 70%) no-repeat #14120e;
+    color: #e8dfc8; font-family: 'Cinzel', serif; min-height: 100vh; padding: 24px 20px 60px;
+  }
+  .back { color: #c8a84b; text-decoration: none; font-size: 14px; display: inline-block; padding: 8px 0; }
+  .back:hover { text-decoration: underline; }
+  h1 { font-size: 36px; color: #c8a84b; letter-spacing: 3px; text-align: center; margin-top: 28px; }
+  .intro { font: 14px/1.6 sans-serif; color: #a39b89; text-align: center; margin: 10px 0 44px; }
+  .puzzles { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  .puzzle {
+    width: min(340px, 100%); background: #12110f; border: 1px solid #2e2a1e; border-radius: 14px;
+    overflow: hidden; text-decoration: none; transition: border-color .2s, background .2s;
+  }
+  .puzzle:hover, .puzzle:focus-visible { background: #1a1814; border-color: #c8a84b; outline: none; }
+  .puzzle img { display: block; width: 100%; aspect-ratio: 5 / 4; object-fit: cover; }
+  .puzzle h2 { font-size: 18px; font-weight: 400; color: #c8a84b; letter-spacing: 1px; padding: 18px 20px 0; }
+  .puzzle p { font: 13px/1.6 sans-serif; color: #a39b89; padding: 6px 20px 20px; }
+</style>
+</head>
+<body>
+  <a class="back" href="index.html">← Home</a>
+  <h1>Puzzle Test Page</h1>
+  <p class="intro">Pick a puzzle to play.</p>
+  <div class="puzzles" id="puzzles"></div>
+  <script>
+    // Every puzzle on this page. To add one, copy a block and change it.
+    const PUZZLES = [
+      {
+        title: 'Card Table',
+        about: 'Flip the cards, find useful things, and solve 3 small puzzles.',
+        link: 'card-table/',
+        picture: 'card-table/preview.jpg',
+      },
+    ];
+    for (const p of PUZZLES) {
+      const a = document.createElement('a'); a.className = 'puzzle'; a.href = p.link;
+      const img = document.createElement('img'); img.src = p.picture; img.alt = '';
+      const h = document.createElement('h2'); h.textContent = p.title;
+      const t = document.createElement('p'); t.textContent = p.about;
+      a.append(img, h, t); document.getElementById('puzzles').append(a);
+    }
+  </script>
+</body>
+</html>
