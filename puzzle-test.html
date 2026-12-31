@@ -16,11 +16,17 @@
   h1 { font-size: 36px; color: #c8a84b; letter-spacing: 3px; text-align: center; margin-top: 28px; }
   .intro { font: 14px/1.6 sans-serif; color: #a39b89; text-align: center; margin: 10px 0 44px; }
   .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 40px; align-items: start; max-width: 1240px; margin: 0 auto; }
-  .assets { background: #12110f; border: 1px solid #2e2a1e; border-radius: 14px; padding: 18px 16px; }
-  .assets h2 { font-size: 18px; font-weight: 400; color: #c8a84b; letter-spacing: 1px; }
-  .assets h3 { font: 13px sans-serif; color: #a39b89; margin: 4px 0 10px; }
-  .assets ul { list-style: none; }
-  .assets li { border-top: 1px solid #211e16; }
+  .assets { background: #12110f; border: 1px solid #2e2a1e; border-radius: 14px; overflow: hidden; }
+  summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ''; width: 8px; height: 8px; margin: 0 6px 0 auto; flex: none; border: solid #c8a84b; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+  details[open] > summary::after { transform: rotate(225deg); }
+  summary:hover { background: #1a1814; } summary:focus-visible { outline: 2px solid #c8a84b; outline-offset: -2px; }
+  .count { font: 13px sans-serif; color: #a39b89; }
+  .assets > summary { padding: 16px; font-size: 18px; color: #c8a84b; letter-spacing: 1px; }
+  .assets details { border-top: 1px solid #2e2a1e; }
+  .assets details summary { padding: 12px 16px; font: 600 14px sans-serif; }
+  .assets ul { list-style: none; padding: 0 10px 8px; }
   .assets button {
     display: flex; align-items: center; gap: 12px; width: 100%; padding: 5px 6px; text-align: left; cursor: pointer;
     font: 14px/1.35 sans-serif; color: inherit; background: none; border: 0; border-radius: 8px;
@@ -46,8 +52,34 @@
     font: 20px/1 sans-serif; color: #e8dfc8; background: #1a1814; border: 1px solid #6e5a2e;
   }
   #closeup .close:hover, #closeup .close:focus-visible { border-color: #c8a84b; outline: none; }
-  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } .assets { order: 2; } }
-  .puzzles { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+  @media (max-width: 760px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+  main h2.part { font-size: 20px; font-weight: 400; color: #c8a84b; letter-spacing: 1px; margin-bottom: 14px; }
+  main h2.part:not(:first-child) { margin-top: 44px; }
+  .puzzles { display: flex; gap: 24px; flex-wrap: wrap; }
+  .group { background: #12110f; border: 1px solid #2e2a1e; border-radius: 12px; margin-bottom: 10px; overflow: hidden; }
+  .group > summary { padding: 14px 16px; }
+  .group .num { font: 700 15px sans-serif; color: #c8a84b; min-width: 24px; }
+  .group .name { font: 16px/1.4 sans-serif; min-width: 0; }
+  .group .count { flex: none; }
+  .items { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 4px 16px 18px; }
+  .item { text-align: left; color: inherit; background: #1a1814; border: 1px solid #2e2a1e; border-radius: 10px; padding: 0 0 10px; overflow: hidden; cursor: pointer; font: 13px/1.4 sans-serif; }
+  .item:hover, .item:focus-visible { border-color: #c8a84b; outline: none; }
+  .item canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: #0e0d0a; image-rendering: pixelated; margin-bottom: 9px; }
+  .item > span { display: block; padding: 0 10px; }
+  .chip { display: inline-block; font: 700 14px monospace; color: #000; background: #ff8c00; border-radius: 3px; padding: 1px 7px; margin-right: 8px; }
+  .item .status { color: #a39b89; margin-top: 5px; } .item .status.ready { color: #7fc98e; }
+  #work { margin: auto; width: 96vw; height: 94vh; max-width: none; max-height: none; border: 1px solid #6e5a2e; border-radius: 12px; background: #14120e; color: #e8dfc8; overflow: hidden; }
+  #work[open] { display: flex; flex-direction: column; }
+  #work::backdrop { background: rgba(10, 8, 5, .8); }
+  #work header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-bottom: 1px solid #2e2a1e; font: 15px sans-serif; }
+  #work header .name { flex: 1 1 120px; text-align: left; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #work header button { min-height: 40px; padding: 0 18px; font: 600 14px sans-serif; color: #e8dfc8; background: #1e1b14; border: 1px solid #4a4230; border-radius: 6px; cursor: pointer; }
+  #work header button:hover, #work header button:focus-visible { border-color: #c8a84b; outline: none; }
+  #work header button[aria-pressed=true] { background: #c8a84b; color: #14120e; border-color: #c8a84b; }
+  #workNote { flex-basis: 100%; font-size: 14px; color: #ffd676; } #workNote:empty { display: none; }
+  #work iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #14120e; }
+  #workEmpty { flex: 1; display: grid; place-content: center; text-align: center; padding: 20px; font: 16px/1.6 sans-serif; color: #b3aa96; }
+  #work [hidden] { display: none; }
   .puzzle {
     width: min(340px, 100%); background: #12110f; border: 1px solid #2e2a1e; border-radius: 14px;
     overflow: hidden; text-decoration: none; transition: border-color .2s, background .2s;
@@ -61,11 +93,25 @@
 <body>
   <a class="back" href="index.html">← Home</a>
   <h1>Puzzle Test Page</h1>
-  <p class="intro">Pick a puzzle to play.</p>
+  <p class="intro">Pick a puzzle to play or edit.</p>
   <div class="layout">
-    <aside class="assets"><h2>Assets</h2><div id="assets"></div></aside>
-    <div class="puzzles" id="puzzles"></div>
+    <details class="assets"><summary>Assets <span class="count" id="assetCount"></span></summary><div id="assets"></div></details>
+    <main>
+      <h2 class="part">3D puzzles</h2>
+      <div class="puzzles" id="puzzles"></div>
+      <h2 class="part">From the Puzzle Directory</h2>
+      <div id="directory"></div>
+    </main>
   </div>
+  <dialog id="work" aria-labelledby="workName">
+    <header>
+      <span class="chip" id="workTag"></span><span class="name" id="workName" dir="auto"></span>
+      <button type="button" id="tryBtn">Try it</button><button type="button" id="editBtn">Edit</button><button type="button" id="workClose">Close</button>
+      <span id="workNote" role="status"></span>
+    </header>
+    <iframe id="workFrame" title="The puzzle"></iframe>
+    <div id="workEmpty">Nothing to try yet. This one hasn’t been made.<br>Press Edit to add to it.</div>
+  </dialog>
   <dialog id="closeup" aria-labelledby="closeName">
     <button class="close" type="button" aria-label="Close">✕</button>
     <div class="stage"><img id="closePic" alt=""><canvas id="closeCanvas"></canvas></div>
@@ -73,45 +119,69 @@
     <p id="closeUse"></p>
     <p id="closeHelp"></p>
   </dialog>
+  <!-- the Puzzle Directory's own data: nothing is copied, so both pages always match -->
+  <script src="team_unlock.js"></script>
+  <script src="puzzles_studio.js"></script>
+  <script src="puzzle_ideas.js"></script>
+  <script src="puzzle_chunks.js"></script>
+  <script src="puzzle_pictures.js"></script>
+  <script src="puzzles_curated_data.js"></script>
+  <script src="assets/custom_tiles.js"></script>
+  <script src="thumb_runtime.js"></script>
+  <script src="puzzle_test_directory.js" defer></script>
   <script>
-    // Every puzzle on this page. To add one, copy a block and change it.
-    const PUZZLES = [
+    // Every 3D puzzle on this page. To add one, copy a block and change it.
+    const TESTS = [
       {
         title: 'Card Table',
         about: 'Flip the cards, find useful things, and solve 3 small puzzles.',
         link: 'card-table/',
         picture: 'card-table/preview.jpg',
-        // the 3D objects it uses: [name, what it is for, picture]. The picture's file
+        // the 3D objects it uses, by category: [name, picture, note]. The picture's file
         // name is also the object's name in card-table-src/src/inspect.js
-        assets: [
-          ['Locked Chest', 'Puzzle', 'card-table/assets/chest.png'],
-          ['Scale', 'Puzzle', 'card-table/assets/scale.png'],
-          ['Lantern', 'Puzzle, makes the light', 'card-table/assets/lantern.png'],
-          ['Crystal', 'Puzzle, the light’s target', 'card-table/assets/crystal.png'],
-          ['Brass Key', 'Given', 'card-table/assets/key.png'],
-          ['Hand Mirror', 'Given', 'card-table/assets/mirror.png'],
-          ['Bronze Weight', 'Given', 'card-table/assets/weight3.png'],
-          ['Iron Weight', 'Given, the decoy', 'card-table/assets/weight4.png'],
-          ['Puzzle Card', 'Table', 'card-table/assets/puzzle-card.png'],
-          ['Given Card', 'Table', 'card-table/assets/given-card.png'],
-          ['Candle', 'Table', 'card-table/assets/candle.png'],
-        ],
+        assets: {
+          'Puzzle objects': [
+            ['Locked Chest', 'card-table/assets/chest.png'],
+            ['Scale', 'card-table/assets/scale.png'],
+            ['Lantern', 'card-table/assets/lantern.png', 'Makes the light'],
+            ['Crystal', 'card-table/assets/crystal.png', 'The light’s target'],
+          ],
+          'Givens': [
+            ['Brass Key', 'card-table/assets/key.png'],
+            ['Hand Mirror', 'card-table/assets/mirror.png'],
+            ['Bronze Weight', 'card-table/assets/weight3.png'],
+            ['Iron Weight', 'card-table/assets/weight4.png', 'The decoy'],
+          ],
+          'Table': [
+            ['Puzzle Card', 'card-table/assets/puzzle-card.png'],
+            ['Given Card', 'card-table/assets/given-card.png'],
+            ['Candle', 'card-table/assets/candle.png'],
+          ],
+        },
       },
     ];
     const make = (tag, text) => { const e = document.createElement(tag); if (text) e.textContent = text; return e; };
     const picture = src => { const i = make('img'); i.src = src; i.alt = ''; return i; };
-    for (const p of PUZZLES) {
+    const byCategory = {};
+    for (const p of TESTS) {
       const a = make('a'); a.className = 'puzzle'; a.href = p.link;
       a.append(picture(p.picture), make('h2', p.title), make('p', p.about));
       document.getElementById('puzzles').append(a);
-      const list = make('ul');
-      for (const [name, use, src] of p.assets || []) {
-        const li = make('li'), words = make('span', name), b = make('button');
-        b.type = 'button'; b.onclick = () => inspect(name, use, src);
-        words.append(make('small', use)); b.append(picture(src), words); li.append(b); list.append(li);
-      }
-      if (list.children.length) document.getElementById('assets').append(make('h3', p.title), list);
+      // same category from different puzzles: one group
+      for (const [cat, items] of Object.entries(p.assets || {})) (byCategory[cat] ??= []).push(...items);
     }
+    for (const [cat, items] of Object.entries(byCategory)) {
+      const group = make('details'), head = make('summary', cat + ' '), list = make('ul');
+      const n = make('span', String(items.length)); n.className = 'count'; head.append(n);
+      for (const [name, src, note] of items) {
+        const li = make('li'), words = make('span', name), b = make('button');
+        b.type = 'button'; b.onclick = () => inspect(name, note || cat, src);
+        if (note) words.append(make('small', note));
+        b.append(picture(src), words); li.append(b); list.append(li);
+      }
+      group.append(head, list); document.getElementById('assets').append(group);
+    }
+    document.getElementById('assetCount').textContent = Object.values(byCategory).flat().length;
 
     // ── Close-up: click an asset to look at the real 3D object ──
     const $ = id => document.getElementById(id), box = $('closeup');
