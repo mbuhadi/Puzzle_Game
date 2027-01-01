@@ -38,6 +38,15 @@ CLAY=('e08347','d4713a','f0ad6c','eda362')
 def paint(h):return ('43141a' if KK==1 else '8a3322') if h in CLAY else 'ffd257' if h=='2c3f9e' else '2746a8' if h in('fff6df','fff0cf') and KK!=3 else '1d2452'
 SHINE={M[k].name:v for k,v in {'copper':.5,'brass':.5,'brassd':.5,'turq':1,'cobalt':1,'lemon':1}.items() if k in M}
 WOOD,WHITE=M['wood'].name,M['white'].name
+# each lantern throws one solid shape: the body closed, the fine lattice and chain left out, a plain cord instead
+BODY=[o for o in CW.objects if o.name.startswith('Lantern') and o.type=='MESH'];CORDS={}
+for o in BODY:o.visible_shadow=True
+for o in CW.objects:
+    if o.name.startswith(('Rib','Rim','Lattice')):o.visible_shadow=False
+    if o.name.startswith('Link'):o.visible_shadow=False;CORDS.setdefault((round(o.location.x,3),round(o.location.y,3)),[]).append(o.location.z)
+for (x,y),z in CORDS.items():
+    o=tube('Cord',[(x,y,min(z)-.02),(x,y,max(z)+.02)],.009,'bronze',8);o.visible_camera=False;BODY.append(o)
+BODY+=[o for o in CW.objects if o.name.startswith('Bracket')]
 # a touch of wobble so nothing is ruler-straight
 for o in CW.objects:
     if o.type!='MESH' or o.name.startswith(('Blind','Vase','Tile','cut','Niche','Wall','Lantern','Sill','Surround','Panel','Rosette','Screen','Leaves','Fronds','Dunes','Sky','Moon','Puff','Cushion')):continue
@@ -90,6 +99,7 @@ blinds=[o for o in CW.objects if o.name.startswith('Blind')]
 def layer(name,kind,spp,view='Raw',sun=None,window=False):
     setmats(kind);S.view_settings.view_transform=view;c.samples=spp
     for b in blinds:b.hide_render=not window
+    for o in BODY:o.visible_shadow=name!='soft'   # one light only, so the shadow is never doubled
     if sun:l=light('SUN',sun,(0,0,0),pi,(1,1,1),.0)
     S.render.filepath=TMP+name+'.png';bpy.ops.render.render(write_still=True)
     if sun:bpy.data.objects.remove([o for o in S.objects if o.type=='LIGHT'][-1])
