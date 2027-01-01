@@ -20,6 +20,9 @@ r("'bottle',(.05,.34,.16),","'bottle',(.20,.55,.20),")
 r("rng(3).uniform(.85,1.1","rng(3).uniform(.999,1")
 r("sky((24.5,14.2,1.4))","sky((24.0,12.7,1.5))")
 r('desert([(9.5,.72),(11.9,.76)])','desert([(8.7,.66),(10.9,.70)])');r('palm(4.8,4.6','palm(5.2,4.6')
+r("m='plaster2',out=.08","m='plaster2',out=.17");r("sill(VX,.5,.84,'wood',.07)","sill(VX,.5,.84,'wood',.14)")   # the big vases stand fully on their sills
+_f=open(os.path.join(HERE0,'finjals.py')).read();_f=_f[_f.index('_t=tube'):_f.index('dallah(.176')].replace("('Spout','Handle')","('Spout','Handle','Bracket')").replace('n=len(pts);','n=len(pts);rad=rad if isinstance(rad,(list,tuple)) else [rad]*n;')
+r("# ───────── building parts",_f+"# ───────── building parts")
 # puffy cartoon trees instead of thousands of leaves
 r("if K==1:   # the courtyard","def cypress(x,y,h,seed):\n    lathe('Puff',[(0,.2),(h*.05,.25),(h*.09,h*.15),(h*.10,h*.32),(h*.082,h*.55),(h*.05,h*.78),(h*.018,h*.95),(0,h)],'leaf',n=40,loc=(x,y,0));tube('Trunk',[(x,y,-.3),(x,y,.4)],[.1,.1],'bark',8)\ndef tree(x,y,h,seed,s=1):\n    r=random.Random(seed);tube('Trunk',[(x,y,-.3),(x+.1,y,h*.3),(x-.05,y,h*.6)],[.2,.15,.12],'bark',12)\n    for i in range(7):\n        q=r.uniform(.55,.95);a=i*2.4;cushion(x+math.cos(a)*.95*(i>0),y+math.sin(a)*.6,h*(.66+.07*r.random()+.12*(i==0)),q*2.1,q*2,q*1.5,'leaf',.95)\nif K==1:   # the courtyard")
 sys.argv=['vases.py',str(KK),'1','1','x'];__file__=os.path.join(HERE0,'vases.py');exec(t)
@@ -47,6 +50,8 @@ for o in CW.objects:
 for (x,y),z in CORDS.items():
     o=tube('Cord',[(x,y,min(z)-.02),(x,y,max(z)+.02)],.009,'bronze',8);o.visible_camera=False;BODY.append(o)
 BODY+=[o for o in CW.objects if o.name.startswith('Bracket')]
+for o in CW.objects:
+    if KK==4 and o.name.startswith('Leaves'):o.visible_shadow=False
 # a touch of wobble so nothing is ruler-straight
 for o in CW.objects:
     if o.type!='MESH' or o.name.startswith(('Blind','Vase','Tile','cut','Niche','Wall','Lantern','Sill','Surround','Panel','Rosette','Screen','Leaves','Fronds','Dunes','Sky','Moon','Puff','Cushion')):continue
@@ -124,7 +129,9 @@ if KK==1:   # banded night sky with a few big stars
     v=yy/(2*H);cols=[hx(h) for h in('27357f','3a4a9c','5b5db4','8c74bd','c793b6','eeb3a4')];k=np.clip(((v+.012*np.sin(xx/px*5))*9.2),0,5).astype(int);sk=np.array(cols)[k]
     R=np.random.default_rng(4)
     for _ in range(90):
-        x,y=R.uniform(0,2*W),R.uniform(0,.36)*2*H;a=R.choice([.010,.014,.024],p=[.5,.35,.15])*px;x0,x1,y0,y1=int(max(x-a*1.2,0)),int(x+a*1.2)+1,int(max(y-a*1.2,0)),int(y+a*1.2)+1
+        x,y=R.uniform(0,2*W),R.uniform(0,.36)*2*H;
+        if math.hypot(x/2/W-.838,(y/2/H-.075)*.45)<.045:continue   # clear of the moon
+        a=R.choice([.010,.014,.024],p=[.5,.35,.15])*px;x0,x1,y0,y1=int(max(x-a*1.2,0)),int(x+a*1.2)+1,int(max(y-a*1.2,0)),int(y+a*1.2)+1
         X,Y=np.abs(xx[y0:y1,x0:x1]-x),np.abs(yy[y0:y1,x0:x1]-y);sk[y0:y1,x0:x1][(np.sqrt(X)+np.sqrt(Y))<math.sqrt(a)]=(1,.97,.84)
     img=np.where((pr[...,2]>.85)[...,None],sk,img)
 n=nor/np.maximum(np.linalg.norm(nor,axis=-1,keepdims=True),1e-3)
