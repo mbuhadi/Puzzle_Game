@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Four Tiles</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: #1a100a; }
+  /* Always sideways, like the Desert Clock: on a phone held upright the whole stage is turned. */
+  #stage { position: fixed; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #1a100a; --l: env(safe-area-inset-left); --r: env(safe-area-inset-right); --t: env(safe-area-inset-top); --b: env(safe-area-inset-bottom); }
+  #stage.turned { --l: env(safe-area-inset-top); --r: env(safe-area-inset-bottom); --t: env(safe-area-inset-right); --b: env(safe-area-inset-left); }
+  #tiles { position: absolute; inset: 0; display: grid; grid-template: 1fr 1fr / 1fr 1fr; gap: 8px; padding: max(8px, var(--t)) max(8px, var(--r)) max(8px, var(--b)) max(8px, var(--l)); }
+  .tile { min-width: 0; min-height: 0; border: 2px solid #7a5c2c; border-radius: 10px; overflow: hidden; cursor: pointer; background: #3a2417; -webkit-tap-highlight-color: transparent; }
+  .tile:hover, .tile:focus-visible { border-color: #ffe08a; outline: none; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; user-select: none; }
+  #scene { position: absolute; inset: 0; background: center / cover; } #scene[hidden] { display: none; }
+  .btn { position: absolute; z-index: 1; top: max(12px, var(--t)); left: max(12px, var(--l)); min-height: 44px; padding: 0 16px; display: inline-flex; align-items: center; font: 14px Cinzel, serif; color: #f0e2c0; background: rgba(26,16,10,.78); border: 1px solid #7a5c2c; border-radius: 8px; text-decoration: none; cursor: pointer; }
+  .btn:hover, .btn:focus-visible { border-color: #e0b95c; outline: none; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="tiles"></div>
+  <div id="scene" hidden><img id="full" alt=""></div>
+  <a class="btn" id="back" href="../puzzle-test.html">← Back</a>
+</div>
+<script>
+  // name, file, and how far across the picture the vase stands (kept in view on narrower screens).
+  // The pictures come from ../four-tiles-src/cartoon.py
+  const SCENES = [['Courtyard', 'courtyard', 26], ['Majlis', 'majlis', 50], ['Kitchen', 'kitchen', 74], ['Entrance hall', 'hall', 20]];
+  const $ = id => document.getElementById(id), stage = $('stage'), scene = $('scene'), full = $('full');
+  let opener = null;
+  for (const [name, file, x] of SCENES) {
+    const b = document.createElement('button'), i = document.createElement('img');
+    b.type = 'button'; b.className = 'tile'; b.setAttribute('aria-label', name);
+    i.src = file + '-small.webp'; i.alt = ''; i.style.objectPosition = x + '% 50%';
+    b.append(i); b.onclick = () => { opener = b; location.hash = file; }; $('tiles').append(b);
+  }
+  // the open scene lives in the address, so the phone's own Back button closes it too
+  function render() {
+    const s = SCENES.find(s => '#' + s[1] === location.hash);
+    scene.hidden = !s; $('tiles').inert = !!s;
+    if (s) {
+      // the small picture shows at once, under the sharp one
+      scene.style.background = `url(${s[1]}-small.webp) ${s[2]}% 50% / cover`;
+      full.removeAttribute('src'); full.src = s[1] + '.webp'; full.alt = s[0]; full.style.objectPosition = s[2] + '% 50%';
+    } else { full.alt = ''; full.removeAttribute('src'); opener?.focus({ preventScroll: true }); opener = null; }
+  }
+  $('back').onclick = e => { if (!scene.hidden) { e.preventDefault(); opener ? history.back() : (history.replaceState(null, '', location.pathname), render()); } };
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !scene.hidden) $('back').click(); });
+  addEventListener('hashchange', render);
+  function fit() {
+    const w = innerWidth, h = innerHeight, turned = h > w, W = turned ? h : w, H = turned ? w : h;
+    stage.classList.toggle('turned', turned);
+    Object.assign(stage.style, { width: W + 'px', height: H + 'px', transform: turned ? `translateX(${H}px) rotate(90deg)` : 'none' });
+  }
+  addEventListener('resize', fit); fit(); render();
+</script>
+</body>
+</html>
