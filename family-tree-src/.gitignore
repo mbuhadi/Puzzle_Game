@@ -1,0 +1,6 @@
+out/
+name_*.png
+painting.png
+background.png
+lines.png
+__pycache__/
