@@ -2,11 +2,12 @@
    The hallway never moves and the camera is fixed, so Blender drew it once and
    it is used as a picture. The game is always sideways (see #stage in index.html). Only the hands, their shadow and the lantern light
    are live. That is what keeps it light on a phone.
+   Solving it fades to a third picture, the win state.
    scene.js holds the hands and the camera, written by desert-clock-src/export.py. */
 (() => {
   const TARGET_H = 6, TARGET_M = 29, HOLD_MS = 3000, START = 10 * 60 + 10;
   const $ = id => document.getElementById(id), cv = $('c'), D = DESERT_CLOCK;
-  const gl = cv.getContext('webgl', { antialias: true, alpha: false });
+  const gl = cv.getContext('webgl', { antialias: true, alpha: false, stencil: true });
   if (!gl) { $('fail').textContent = 'This browser can’t show the 3D clock.'; return; }
 
   // ── shaders ──
@@ -24,24 +25,19 @@
   // the room: lanterns low mixed with lanterns full
   const room = program(
     'attribute vec3 a;uniform vec2 crop;uniform vec2 off;varying vec2 v;void main(){v=a.xy*.5+.5;gl_Position=vec4(a.xy*crop+off,0.,1.);}',
-    `uniform sampler2D full,dim;uniform float glow;uniform float win;varying vec2 v;
-     void main(){vec3 f=texture2D(full,v).rgb,d=texture2D(dim,v).rgb;vec3 c=mix(d,f,glow);
-     gl_FragColor=vec4(c+win*vec3(1.,.72,.3)*.10*c,1.);}`);
+    `uniform sampler2D full,dim,won;uniform float glow;uniform float win;varying vec2 v;
+     void main(){gl_FragColor=vec4(mix(mix(texture2D(dim,v).rgb,texture2D(full,v).rgb,glow),texture2D(won,v).rgb,win),1.);}`);
   // hands: turned about the clock's centre, then through Blender's own camera
   const VS = `attribute vec3 a;attribute vec3 n;uniform mat4 mvp;uniform vec3 centre;uniform vec2 rot;uniform vec3 shift;uniform vec2 crop;uniform vec2 off;
      varying vec3 N;varying vec3 P;varying vec3 L;
      void main(){L=a;vec3 q=vec3(a.x*rot.x+a.z*rot.y,a.y,-a.x*rot.y+a.z*rot.x);N=vec3(n.x*rot.x+n.z*rot.y,n.y,-n.x*rot.y+n.z*rot.x);
      P=q+centre+shift;gl_Position=mvp*vec4(P,1.);gl_Position.xy=gl_Position.xy*crop+off*gl_Position.w;}`;
-  const metal = program(VS,
-    `uniform vec3 eye;uniform float glow;uniform float win;varying vec3 N;varying vec3 P;varying vec3 L;
-     vec3 hall(vec3 r){ // what polished brass sees: warm lamp, two lanterns, blue night
-       float lamp=pow(max(dot(r,normalize(vec3(-.48,-.76,.44))),0.),7.);
-       float a=pow(max(dot(r,normalize(vec3(-.86,-.36,.36))),0.),14.),b=pow(max(dot(r,normalize(vec3(.88,-.34,.32))),0.),14.);
-       return vec3(.34,.25,.18)+vec3(.10,.08,.05)*r.z+vec3(1.5,1.12,.74)*lamp+vec3(1.7,.95,.42)*(a+b)*glow+vec3(.05,.08,.16)*max(r.x,0.);}
-     void main(){vec3 n=normalize(N),v=normalize(P-eye);vec3 r=reflect(v,n);
-       vec3 c=vec3(1.,.66,.27)*hall(r)*1.2+win*vec3(.16,.10,.02);
-       c=c/(1.+.35*c);gl_FragColor=vec4(pow(c,vec3(1./1.75)),1.);}`);
-  const flat = program(VS, 'uniform float k;void main(){gl_FragColor=vec4(.05,.02,.01,k);}');
+  const metal = program(VS,   // flat cartoon gold: the same hard steps as desert-clock-src/cartoon.py
+    `uniform float win;varying vec3 N;varying vec3 P;varying vec3 L;
+     void main(){vec3 n=normalize(N);float lit=step(.30,dot(n,normalize(vec3(-2.,-3.4,3.)))),band=step(.45,sin(n.x*5.5+.6));
+       vec3 c=vec3(.969,.769,.263)*mix(vec3(.77,.56,.65),vec3(1.,.94,.82),lit)*(1.-.2*band);
+       gl_FragColor=vec4(mix(c,c*.35+vec3(.65,.60,.38),win*.4),1.);}`);
+  const flat = program(VS, 'uniform vec3 k;void main(){gl_FragColor=vec4(k,1.);}');
 
   // ── shapes ──
   const buffer = data => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW); return b; };
@@ -63,12 +59,12 @@
   };
 
   // ── pictures ── the bright one is shown as soon as it arrives; the dim one, for the flicker, joins later
-  const stage = $('stage'), cam = D.camera; let tex = null;
+  const stage = $('stage'), cam = D.camera; let tex = null, won = null;
   stage.style.backgroundImage = `url(${D.blur})`;   // a tiny blurred copy fills the wait
   const load = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   const texture = img => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
     for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
-  load(D.pictures[0]).then(im => { const t = texture(im); tex = [t, t]; cv.classList.add('on'); wake(); return load(D.pictures[1]).then(d => { tex = [t, texture(d)]; wake(); }, () => {}); },
+  load(D.pictures[0]).then(im => { const t = texture(im); tex = [t, t]; cv.classList.add('on'); wake(); return load(D.pictures[1]).then(d => { tex = [t, texture(d)]; wake(); }, () => {}).then(() => load(D.pictures[2])).then(w => { won = texture(w); wake(); }, () => {}); },
     () => { $('fail').textContent = 'The picture didn’t load. Check the connection and refresh.'; });
 
   // project a point of the wall with Blender's camera
@@ -116,27 +112,29 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let shownM = START, queued = 0, timer = 0, frames = 0;
   const wake = () => { clearTimeout(timer); timer = 0; if (!queued && !document.hidden) queued = requestAnimationFrame(frame); };
-  const flicker = t => .86 + .07 * Math.sin(t * 2.1) + .045 * Math.sin(t * 5.3 + 1) + .025 * Math.sin(t * 11.7 + 2);
-  function hand(shape, y, deg, glow, win, mvp) {
-    const a = deg * Math.PI / 180, rot = [Math.cos(a), Math.sin(a)];
-    const set = s => { gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.mvp, false, mvp); gl.uniform3fv(s.u.centre, D.clock); gl.uniform2fv(s.u.rot, rot); gl.uniform2fv(s.u.crop, crop); gl.uniform2fv(s.u.off, off); };
-    // soft shadow on the dial, away from the lamp: a few faint copies
-    set(flat); gl.enable(gl.BLEND); gl.uniform1f(flat.u.k, .085); const h = -.0945 - y;
-    for (let i = 0; i < 9; i++) { const q = i * 2.4, r = .0011 * Math.sqrt(i); gl.uniform3f(flat.u.shift, h * .62 + r * Math.cos(q), -.0965, -h * .62 + r * Math.sin(q)); drawShape(shape); }
-    gl.disable(gl.BLEND); return () => { set(metal); gl.uniform3f(metal.u.shift, 0, y, 0); gl.uniform3fv(metal.u.eye, cam.eye); gl.uniform1f(metal.u.glow, glow); gl.uniform1f(metal.u.win, win); drawShape(shape); };
+  const flicker = t => .55 + .25 * Math.sin(t * 2.1) + .12 * Math.sin(t * 5.3 + 1) + .08 * Math.sin(t * 11.7 + 2);
+  function place(s, y, deg, mvp, shift) {
+    const a = deg * Math.PI / 180; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.mvp, false, mvp); gl.uniform3fv(s.u.centre, D.clock); gl.uniform2f(s.u.rot, Math.cos(a), Math.sin(a));
+    gl.uniform2fv(s.u.crop, crop); gl.uniform2fv(s.u.off, off); gl.uniform3fv(s.u.shift, shift);
+  }
+  // one crisp shadow on the dial for both hands together; the stencil keeps overlaps from darkening twice
+  function shadows(hands, mvp) {
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.enable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    for (const [shape, y, deg] of hands) { const h = -.0945 - y; place(flat, y, deg, mvp, [h * .59, -.0965, -h * .88]); gl.uniform3f(flat.u.k, .62, .48, .74); drawShape(shape); }
+    gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND);
   }
   function frame(now) {
     queued = 0; layout(); if (!tex) return; frames++;
     // hands glide to the minute they were set to, the short way round
     let d = ((total - shownM) % 720 + 1080) % 720 - 360; const moving = Math.abs(d) > .01; shownM = moving ? (shownM + d * .4 + 720) % 720 : total;
-    const w = winAt ? Math.min((now - winAt) / 1400, 1) : 0, winGlow = w * w * (3 - 2 * w), glow = (still ? .9 : flicker(now / 1000)) + winGlow * .45;
+    const w = winAt ? Math.min((now - winAt) / 1400, 1) : 0, winGlow = w * w * (3 - 2 * w), glow = still ? .8 : flicker(now / 1000);
     gl.viewport(0, 0, cv.width, cv.height); gl.disable(gl.DEPTH_TEST);
-    gl.useProgram(room.p); gl.uniform2fv(room.u.crop, crop); gl.uniform2fv(room.u.off, off); gl.uniform1f(room.u.glow, glow); gl.uniform1f(room.u.win, winGlow);
-    tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(room.u.full, 0); gl.uniform1i(room.u.dim, 1);
+    gl.useProgram(room.p); gl.uniform2fv(room.u.crop, crop); gl.uniform2fv(room.u.off, off); gl.uniform1f(room.u.glow, glow); gl.uniform1f(room.u.win, won ? winGlow : 0);
+    [...tex, won || tex[0]].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.uniform1i(room.u.full, 0); gl.uniform1i(room.u.dim, 1); gl.uniform1i(room.u.won, 2);
     drawShape(quad, gl.TRIANGLE_STRIP);
-    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const m = cam.mvp, mvp = new Float32Array([0, 1, 2, 3].flatMap(c => m.map(r => r[c])));
-    hand(hourHand, D.yh, shownM / 2, glow, winGlow, mvp)(); hand(minuteHand, D.ym, shownM % 60 * 6, glow, winGlow, mvp)();
+    const hands = [[hourHand, D.yh, shownM / 2], [minuteHand, D.ym, shownM % 60 * 6]]; shadows(hands, mvp);
+    for (const [shape, y, deg] of hands) { place(metal, y, deg, mvp, [0, y, 0]); gl.uniform1f(metal.u.win, winGlow); drawShape(shape); }
     // the cap keeps its own depth so its rim hides behind its dome
     gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(metal.p); gl.uniform2f(metal.u.rot, 1, 0); gl.uniform3f(metal.u.shift, 0, 0, 0); drawShape(cap);
     if (moving || (winAt && w < 1)) wake(); else if (!still && !document.hidden) timer = setTimeout(wake, 80);
@@ -145,6 +143,6 @@
   cv.addEventListener('webglcontextlost', () => location.reload());
 
   window.__clockTest = (h, m) => { if (h != null) { total = (h % 12) * 60 + m; changed(); }
-    return { total, solved, holding: !!holdSince, frames, ready: !!tex && tex[0] !== tex[1], turned, size: [W, H], centre: centre() }; };
+    return { total, solved, holding: !!holdSince, frames, ready: !!won, turned, size: [W, H], centre: centre() }; };
   changed();
 })();
